@@ -79,11 +79,13 @@ def process_documents():
                 #
                 st.success(f"Successfully uploaded {source_doc.name}")
                 documents = load_documents()
+                st.success(f"Successfully loaded {source_doc.name}")
                 #
                 for _file in TMP_DIR.iterdir():
                     temp_file = TMP_DIR.joinpath(_file)
                     temp_file.unlink()
                 #
+                st.success(f"Successfully unlinked {source_doc.name}")
                 texts = split_documents(documents)
                 #
                 st.session_state.retriever = embeddings_on_local_vectordb(texts)
