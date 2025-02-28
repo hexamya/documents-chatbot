@@ -1,17 +1,15 @@
 import os, tempfile
+from dotenv import load_dotenv
 from pathlib import Path
 
 from langchain.chains import RetrievalQA, ConversationalRetrievalChain
-from langchain.embeddings import OpenAIEmbeddings
-from langchain.vectorstores import Chroma
-from langchain import OpenAI
-from langchain.llms.openai import OpenAIChat
-from langchain.document_loaders import DirectoryLoader
-from langchain.text_splitter import CharacterTextSplitter
-from langchain.vectorstores import Chroma, Pinecone
-from langchain.embeddings.openai import OpenAIEmbeddings
-from langchain.memory import ConversationBufferMemory
-from langchain.memory.chat_message_histories import StreamlitChatMessageHistory
+from langchain_community.embeddings import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+from langchain_community.llms.openai import OpenAIChat
+from langchain_community.document_loaders import DirectoryLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.embeddings.openai import OpenAIEmbeddings
+from langchain_community.chat_message_histories import StreamlitChatMessageHistory
 
 import streamlit as st
 
@@ -19,8 +17,11 @@ import streamlit as st
 TMP_DIR = Path(__file__).resolve().parent.joinpath('data', 'tmp')
 LOCAL_VECTOR_STORE_DIR = Path(__file__).resolve().parent.joinpath('data', 'vector_store')
 
-st.set_page_config(page_title="RAG")
-st.title("Retrieval Augmented Generation Engine")
+load_dotenv()  # Load environment variables from .env file
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+st.set_page_config(page_title="Your Documents ChatBot")
+st.title("Your Documents ChatBot")
 
 
 def load_documents():
@@ -29,30 +30,26 @@ def load_documents():
     return documents
 
 def split_documents(documents):
-    text_splitter = CharacterTextSplitter(chunk_size=1000, chunk_overlap=0)
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=2000, chunk_overlap=200)
     texts = text_splitter.split_documents(documents)
     return texts
 
 def embeddings_on_local_vectordb(texts):
     vectordb = Chroma.from_documents(
         texts,
-        embedding=OpenAIEmbeddings(),
+        embedding=OpenAIEmbeddings(
+            model="text-embedding-3-large",
+            openai_api_key=OPENAI_API_KEY
+        ),
         persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
     )
     vectordb.persist()
     retriever = vectordb.as_retriever(search_kwargs={'k': 7})
     return retriever
 
-def embeddings_on_pinecone(texts):
-    pinecone.init(api_key=st.session_state.pinecone_api_key, environment=st.session_state.pinecone_env)
-    embeddings = OpenAIEmbeddings(openai_api_key=st.session_state.openai_api_key)
-    vectordb = Pinecone.from_documents(texts, embeddings, index_name=st.session_state.pinecone_index)
-    retriever = vectordb.as_retriever()
-    return retriever
-
 def query_llm(retriever, query):
     qa_chain = ConversationalRetrievalChain.from_llm(
-        llm=OpenAIChat(openai_api_key=st.session_state.openai_api_key),
+        llm=OpenAIChat(openai_api_key=OPENAI_API_KEY),
         retriever=retriever,
         return_source_documents=True,
     )
@@ -64,18 +61,15 @@ def query_llm(retriever, query):
 def input_fields():
     
     with st.sidebar:
-        if "your_gmail" in st.secrets:
-            st.session_state.your_gmail = st.secrets.your_gmail
-        else:
-            st.session_state.your_gmail = st.text_input("Your Gmail")
+        st.session_state.your_gmail = st.text_input("Your Gmail")
 
     st.session_state.web_search = st.toggle('Use Web Search')
     st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
 
 
 def process_documents():
-    if not st.session_state.openai_api_key or not st.session_state.pinecone_api_key or not st.session_state.pinecone_env or not st.session_state.pinecone_index or not st.session_state.source_docs:
-        st.warning(f"Please upload the documents and provide the missing fields.")
+    if not st.session_state.your_gmail or not st.session_state.source_docs:
+        st.warning(f"Please upload the documents and provide your Gmail.")
     else:
         try:
             for source_doc in st.session_state.source_docs:
@@ -83,6 +77,7 @@ def process_documents():
                 with tempfile.NamedTemporaryFile(delete=False, dir=TMP_DIR.as_posix(), suffix='.pdf') as tmp_file:
                     tmp_file.write(source_doc.read())
                 #
+                st.success(f"Successfully uploaded {source_doc.name}")
                 documents = load_documents()
                 #
                 for _file in TMP_DIR.iterdir():
@@ -91,10 +86,7 @@ def process_documents():
                 #
                 texts = split_documents(documents)
                 #
-                if not st.session_state.pinecone_db:
-                    st.session_state.retriever = embeddings_on_local_vectordb(texts)
-                else:
-                    st.session_state.retriever = embeddings_on_pinecone(texts)
+                st.session_state.retriever = embeddings_on_local_vectordb(texts)
         except Exception as e:
             st.error(f"An error occurred: {e}")
 
