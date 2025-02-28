@@ -1,0 +1,7 @@
+streamlit
+load_dotenv
+langchain
+langchain-community
+langchain-openai
+unstructured
+unstructured[pdf]
