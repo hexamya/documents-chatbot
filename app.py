@@ -71,7 +71,7 @@ def process_documents():
     if not st.session_state.your_gmail or not st.session_state.source_docs:
         st.warning(f"Please upload the documents and provide your Gmail.")
     else:
-        try:
+        if 1:
             for source_doc in st.session_state.source_docs:
                 #
                 with tempfile.NamedTemporaryFile(delete=False, dir=TMP_DIR.as_posix(), suffix='.pdf') as tmp_file:
@@ -89,7 +89,8 @@ def process_documents():
                 texts = split_documents(documents)
                 #
                 st.session_state.retriever = embeddings_on_local_vectordb(texts)
-        except Exception as e:
+        # except Exception as e:
+        else:
             st.error(f"An error occurred: {e}")
 
 def boot():
