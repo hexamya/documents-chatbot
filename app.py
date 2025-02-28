@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 
 from langchain.chains import RetrievalQA, ConversationalRetrievalChain
-from langchain_community.embeddings import OpenAIEmbeddings
+from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import Chroma
 from langchain_community.llms.openai import OpenAIChat
 from langchain_community.document_loaders import DirectoryLoader
