@@ -127,9 +127,9 @@ def display_document_history():
     
     data = {
         "Document Name": [doc["name"] for doc in documentes],
-        "Size (KB)": [round(doc["size"] / 1024, 2) for doc in documentes]
+        "Size (KB)": [int(doc["size"] / 1024) for doc in documentes]
     }
-    df = pd.DataFrame(data)
+    df = pd.DataFrame(data, index=False)
     
     st.table(df)
 
@@ -176,7 +176,7 @@ def boot():
             st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
             st.subheader("📚 Context of Documents")
             st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
-            
+
         display_document_history()
 
         input_fields()
