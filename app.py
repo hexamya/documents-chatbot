@@ -113,7 +113,7 @@ def process_documents():
             st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
             database.projects.update_one(
                 {"project_id": st.session_state.project_id},
-                {"context": summary}
+                {"$set": {"context": summary}}
             )
 
 def login():
@@ -127,6 +127,7 @@ def login():
         if user:
             st.session_state.project_id = user["project_id"]
             st.session_state.password = user["password"]
+            st.session_state.context = user.get("context")
             st.session_state.logged_in = True
             st.success("Logged in successfully")
             st.session_state.project_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
@@ -148,6 +149,18 @@ def boot():
     else:
         input_fields()
         st.button("Submit Documents", on_click=process_documents)
+        if st.session_state.context:
+            vectordb = Chroma(
+                embedding_function=OpenAIEmbeddings(
+                    model="text-embedding-3-large",
+                    openai_api_key=OPENAI_API_KEY
+                ),
+                persist_directory=st.session_state.project_vector_store_dir.as_posix()
+            )
+            vectordb.persist()
+            st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+            st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
+
         if "messages" not in st.session_state:
             st.session_state.messages = []
         for message in st.session_state.messages:
@@ -157,23 +170,10 @@ def boot():
             st.chat_message("human").write(query)
 
             if "retriever" not in st.session_state:
-                vectordb = Chroma(
-                    embedding_function=OpenAIEmbeddings(
-                        model="text-embedding-3-large",
-                        openai_api_key=OPENAI_API_KEY
-                    ),
-                    persist_directory=st.session_state.project_vector_store_dir.as_posix()
-                )
-                vectordb.persist()
-                st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
-                context = database.projects.find_one({
-                    "project_id": st.session_state.project_id,
-                }).get("context")
-                if context:
-                    st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
-
-            response = query_llm(st.session_state.retriever, query)
-            st.chat_message("ai").write(response)
+                st.error("No knowledge base.")
+            else:
+                response = query_llm(st.session_state.retriever, query)
+                st.chat_message("ai").write(response)
 
 if __name__ == '__main__':
     boot()
