@@ -46,7 +46,7 @@ def embeddings_on_local_vectordb(texts):
             model="text-embedding-3-large",
             openai_api_key=OPENAI_API_KEY
         ),
-        persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
+        persist_directory=st.session_state.user_vector_store_dir
     )
     vectordb.persist()
     retriever = vectordb.as_retriever(search_kwargs={'k': 7})
@@ -68,50 +68,66 @@ def query_llm(retriever, query, save=True):
 def input_fields():
     
     with st.sidebar:
-        st.session_state.your_gmail = st.text_input("Your Gmail")
+        st.session_state.context_prompt = st.text_area("Context Prompt")
 
     st.session_state.web_search = st.toggle('Use Web Search')
     st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
 
 
 def process_documents():
-    if not st.session_state.your_gmail or not st.session_state.source_docs:
+    if not st.session_state.source_docs:
         st.warning(f"Please upload the documents and provide your Gmail.")
     else:
         try:
             for source_doc in st.session_state.source_docs:
-                #
+                source_doc_info = {
+                    "name": source_doc.name,
+                    "size": source_doc.size,
+                    "project_id": st.session_state.project_id
+                }
+                exists_source_doc = database.documents.find_one(source_doc_info)
+                if exists_source_doc:
+                    continue
+                else:
+                    database.documents.insert_one(source_doc_info)
+                
                 with tempfile.NamedTemporaryFile(delete=False, dir=TMP_DIR.as_posix(), suffix='.pdf') as tmp_file:
                     tmp_file.write(source_doc.read())
-                #
+                
                 documents = load_documents()
-                #
+                
                 for _file in TMP_DIR.iterdir():
                     temp_file = TMP_DIR.joinpath(_file)
                     temp_file.unlink()
-                #
+                
                 texts = split_documents(documents)
-                #
+                
         except Exception as e:
             st.error(f"An error occurred: {e}")
 
-        st.session_state.retriever = embeddings_on_local_vectordb(texts)
+        st.session_state.retriever = embeddings_on_local_vectordb(texts, st.session_state.project_id)
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
-        st.text_area("Summary of Documents", value=summary, height=300, disabled=True)
+        st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
+        database.projects.update_one({
+            "project_id": st.session_state.project_id,
+            "context": summary
+        })
 
 def login():
-    st.session_state.username = st.text_input("Username")
+    st.session_state.project_id = st.text_input("Project ID")
     st.session_state.password = st.text_input("Password", type="password")
     if st.button("Login"):
-        user = database.users.find_one({
-            "username": st.session_state.username,
+        user = database.projects.find_one({
+            "project_id": st.session_state.project_id,
             "password": st.session_state.password
         })
         if user:
             st.session_state.logged_in = True
             st.success("Logged in successfully")
+            st.session_state.user_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id).as_posix()
+            st.session_state.user_vector_store_dir.mkdir(parents=True, exist_ok=True)
         else:
-            st.error("Invalid username or password")
+            st.error("Invalid Project ID or password")
 
 def boot():
     if "logged_in" not in st.session_state:
@@ -136,10 +152,15 @@ def boot():
                         model="text-embedding-3-large",
                         openai_api_key=OPENAI_API_KEY
                     ),
-                    persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
+                    persist_directory=st.session_state.user_vector_store_dir
                 )
                 vectordb.persist()
                 st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+                context = database.projects.find_one({
+                    "project_id": st.session_state.project_id,
+                }).get("context")
+                if context:
+                    st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
 
             response = query_llm(st.session_state.retriever, query)
             st.chat_message("ai").write(response)
