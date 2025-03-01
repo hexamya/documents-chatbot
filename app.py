@@ -46,7 +46,7 @@ def embeddings_on_local_vectordb(texts):
     retriever = vectordb.as_retriever(search_kwargs={'k': 7})
     return retriever
 
-def query_llm(retriever, query):
+def query_llm(retriever, query, save=True):
     qa_chain = ConversationalRetrievalChain.from_llm(
         llm=ChatOpenAI(model="gpt-4o-mini", openai_api_key=OPENAI_API_KEY),
         retriever=retriever,
@@ -54,7 +54,9 @@ def query_llm(retriever, query):
     )
     result = qa_chain({'question': query, 'chat_history': st.session_state.messages})
     result = result['answer']
-    st.session_state.messages.append((query, result))
+    if save:
+        st.session_state.messages.append((query, result))
+
     return result
 
 def input_fields():
@@ -88,6 +90,8 @@ def process_documents():
                 texts = split_documents(documents)
                 #
                 st.session_state.retriever = embeddings_on_local_vectordb(texts)
+                summary = query_llm(st.session_state.retriever, "Summarize the documents.")
+                st.text_area("Summary of Documents", value=summary, height=200)
         # except Exception as e:
         else:
             st.error(f"An error occurred: {e}")
