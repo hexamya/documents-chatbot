@@ -121,7 +121,6 @@ def boot():
 
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
-        # Update chat messages after new query
 
 if __name__ == '__main__':
     #
