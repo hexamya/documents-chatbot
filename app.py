@@ -36,8 +36,8 @@ st.markdown("""
 <style>
 .thin-divider {
     height: 1px;
-    background-color: #gray;
-    margin: 1px 0;
+    background-color: black;
+    margin: 0;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -262,7 +262,7 @@ def manage_chats():
 
                 if st.button(chat_name, key=f"select_{chat['chat_id']}", type="tertiary", use_container_width=True):
                     load_chat(chat["chat_id"])
-                st.markdown("<div class='thin-divider'></div>", unsafe_allow_html=True)
+                st.markdown("<span class='thin-divider'></span>", unsafe_allow_html=True)
 
 
 def boot():
