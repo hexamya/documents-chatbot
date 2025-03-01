@@ -48,7 +48,7 @@ def embeddings_on_local_vectordb(texts):
 
 def query_llm(retriever, query):
     qa_chain = ConversationalRetrievalChain.from_llm(
-        llm=ChatOpenAI(openai_api_key=OPENAI_API_KEY),
+        llm=ChatOpenAI(model="gpt-4o-mini", openai_api_key=OPENAI_API_KEY),
         retriever=retriever,
         return_source_documents=True,
     )
@@ -122,9 +122,6 @@ def boot():
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
         # Update chat messages after new query
-        for message in st.session_state.messages:
-            st.chat_message('human').write(message[0])
-            st.chat_message('ai').write(message[1])    
 
 if __name__ == '__main__':
     #
