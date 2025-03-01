@@ -117,27 +117,19 @@ def process_documents():
             )
 
 def display_document_history():
-    st.subheader("Processed Documents")
+    st.subheader("📚 Processed Documents")
     documentes = list(database.documents.find({"project_id": st.session_state.project_id}))
     
     if not documentes:
         st.info("No documents have been processed for this project yet.")
         return
     
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        st.write("**Document Name**")
-    with col2:
-        st.write("**Size (KB)**")
+    data = [
+        {"Document Name": doc["name"], "Size (KB)": round(doc["size"] / 1024, 2)}
+        for doc in documentes
+    ]
     
-    for doc in documentes:
-        col1, col2 = st.columns([3, 1])
-        
-        with col1:
-            st.write(doc["name"])
-        with col2:
-            size_kb = round(doc["size"] / 1024, 2)
-            st.write(f"{size_kb} KB")
+    st.table(data)
 
 def login():
     project_id = st.text_input("Project ID")
@@ -183,7 +175,7 @@ def boot():
             st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
 
         display_document_history()
-        
+
         input_fields()
         st.button("Submit Documents", on_click=process_documents)
 
