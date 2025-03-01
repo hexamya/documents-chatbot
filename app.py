@@ -108,20 +108,20 @@ def process_documents():
         st.session_state.retriever = embeddings_on_local_vectordb(texts)
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
         st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
-        database.projects.update_one({
-            "project_id": st.session_state.project_id,
-            "context": summary
-        })
+        database.projects.update_one(
+            {"project_id": st.session_state.project_id},
+            {"context": summary}
+        )
 
 def login():
-    st.session_state.project_id = st.text_input("Project ID")
-    st.session_state.password = st.text_input("Password", type="password")
     if st.button("Login"):
         user = database.projects.find_one({
-            "project_id": st.session_state.project_id,
-            "password": st.session_state.password
+            "project_id": st.text_input("Project ID"),
+            "password": st.text_input("Password", type="password")
         })
         if user:
+            st.session_state.project_id = user["project_id"]
+            st.session_state.password = user["password"]
             st.session_state.logged_in = True
             st.success("Logged in successfully")
             st.session_state.project_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
