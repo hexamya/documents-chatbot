@@ -149,7 +149,7 @@ def boot():
     else:
         input_fields()
         st.button("Submit Documents", on_click=process_documents)
-        if st.session_state.context:
+        if context := st.session_state.context:
             vectordb = Chroma(
                 embedding_function=OpenAIEmbeddings(
                     model="text-embedding-3-large",
