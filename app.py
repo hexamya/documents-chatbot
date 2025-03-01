@@ -114,10 +114,12 @@ def process_documents():
         )
 
 def login():
+    project_id = st.text_input("Project ID")
+    password = st.text_input("Password", type="password")
     if st.button("Login"):
         user = database.projects.find_one({
-            "project_id": st.text_input("Project ID"),
-            "password": st.text_input("Password", type="password")
+            "project_id": project_id,
+            "password": password
         })
         if user:
             st.session_state.project_id = user["project_id"]
