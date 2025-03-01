@@ -78,9 +78,6 @@ def query_llm(retriever, query, save=True):
     return result
 
 def input_fields():
-    with st.sidebar:
-        st.session_state.context_prompt = st.text_area("Context Prompt")
-
     st.session_state.web_search = st.toggle('Use Web Search')
     st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
 
@@ -144,6 +141,20 @@ def display_document_history():
     
     st.table(df)
 
+def load_context():
+    if context := st.session_state.context:
+        vectordb = Chroma(
+            embedding_function=OpenAIEmbeddings(
+                model="text-embedding-3-large",
+                openai_api_key=OPENAI_API_KEY
+            ),
+            persist_directory=st.session_state.project_vector_store_dir.as_posix()
+        )
+        vectordb.persist()
+        st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+        st.subheader("📚 Context of Documents")
+        st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
+
 def login():
     project_id = st.text_input("Project ID")
     password = st.text_input("Password", type="password")
@@ -199,13 +210,6 @@ def load_chat(chat_id):
     
     st.rerun()
 
-def rename_chat(chat_id, new_name):
-    """Rename a chat session"""
-    database.chats.update_one(
-        {"chat_id": chat_id}, 
-        {"$set": {"name": new_name}}
-    )
-
 def delete_chat(chat_id):
     """Delete a chat session and its messages"""
     database.chats.delete_one({"chat_id": chat_id})
@@ -224,7 +228,7 @@ def manage_chats():
         st.subheader("💬 Chat History")
         
         # Button to create a new chat
-        if st.button("+ New Chat"):
+        if st.button("➕ New Chat"):
             create_new_chat()
         
         # Display existing chats
@@ -238,7 +242,7 @@ def manage_chats():
                 create_new_chat()
         else:
             for chat in chats:
-                col1, col2, col3 = st.columns([3, 1, 1])
+                col1, col2 = st.columns([5, 1, 1])
                 
                 # Highlight current chat
                 chat_name = chat["name"]
@@ -250,36 +254,14 @@ def manage_chats():
                 # Chat selection
                 if col1.button(chat_name, key=f"select_{chat['chat_id']}"):
                     load_chat(chat["chat_id"])
-                
-                # Rename chat option
-                if col2.button("✏️", key=f"rename_{chat['chat_id']}"):
-                    st.session_state.rename_chat_id = chat["chat_id"]
-                    st.session_state.rename_chat_name = chat["name"]
-                
+
                 # Delete chat option
-                if col3.button("🗑️", key=f"delete_{chat['chat_id']}"):
+                if col2.button("🗑️", key=f"delete_{chat['chat_id']}"):
                     if st.session_state.get("confirm_delete") == chat["chat_id"]:
                         delete_chat(chat["chat_id"])
                         st.session_state.pop("confirm_delete", None)
                     else:
                         st.session_state.confirm_delete = chat["chat_id"]
-        
-        # Rename chat dialog
-        if "rename_chat_id" in st.session_state:
-            with st.form(key="rename_form"):
-                new_name = st.text_input("New name", value=st.session_state.rename_chat_name)
-                col1, col2 = st.columns(2)
-                
-                if col1.form_submit_button("Save"):
-                    rename_chat(st.session_state.rename_chat_id, new_name)
-                    st.session_state.pop("rename_chat_id", None)
-                    st.session_state.pop("rename_chat_name", None)
-                    st.rerun()
-                
-                if col2.form_submit_button("Cancel"):
-                    st.session_state.pop("rename_chat_id", None)
-                    st.session_state.pop("rename_chat_name", None)
-                    st.rerun()
         
         # Confirm delete warning
         if "confirm_delete" in st.session_state:
@@ -305,18 +287,7 @@ def boot():
         # Display chat management in sidebar
         manage_chats()
         
-        if context := st.session_state.context:
-            vectordb = Chroma(
-                embedding_function=OpenAIEmbeddings(
-                    model="text-embedding-3-large",
-                    openai_api_key=OPENAI_API_KEY
-                ),
-                persist_directory=st.session_state.project_vector_store_dir.as_posix()
-            )
-            vectordb.persist()
-            st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
-            st.subheader("📚 Context of Documents")
-            st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
+        load_context()
 
         display_document_history()
 
