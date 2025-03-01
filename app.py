@@ -242,7 +242,7 @@ def manage_chats():
                 create_new_chat()
         else:
             for chat in chats:
-                col1 = st.columns([5])
+                col1 = st.columns([5,])
                 
                 chat_name = chat["name"]
                 is_current = st.session_state.get("current_chat_id") == chat["chat_id"]
