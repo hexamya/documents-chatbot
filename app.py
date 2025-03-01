@@ -30,7 +30,7 @@ st.title("Your Documents ChatBot")
 
 
 def load_documents():
-    loader = DirectoryLoader(TMP_DIR.as_posix(), glob='**/*.pdf')
+    loader = DirectoryLoader(st.session_state.project_tmp_dir.as_posix(), glob='**/*.pdf')
     documents = loader.load()
     return documents
 
@@ -46,7 +46,7 @@ def embeddings_on_local_vectordb(texts):
             model="text-embedding-3-large",
             openai_api_key=OPENAI_API_KEY
         ),
-        persist_directory=st.session_state.user_vector_store_dir.as_posix()
+        persist_directory=st.session_state.project_vector_store_dir.as_posix()
     )
     vectordb.persist()
     retriever = vectordb.as_retriever(search_kwargs={'k': 7})
@@ -76,7 +76,7 @@ def input_fields():
 
 def process_documents():
     if not st.session_state.source_docs:
-        st.warning(f"Please upload the documents and provide your Gmail.")
+        st.warning(f"Please upload the documents.")
     else:
         try:
             for source_doc in st.session_state.source_docs:
@@ -91,21 +91,21 @@ def process_documents():
                 else:
                     database.documents.insert_one(source_doc_info)
                 
-                with tempfile.NamedTemporaryFile(delete=False, dir=TMP_DIR.as_posix(), suffix='.pdf') as tmp_file:
+                with tempfile.NamedTemporaryFile(delete=False, dir=st.session_state.project_tmp_dir.as_posix(), suffix='.pdf') as tmp_file:
                     tmp_file.write(source_doc.read())
                 
                 documents = load_documents()
                 
-                for _file in TMP_DIR.iterdir():
-                    temp_file = TMP_DIR.joinpath(_file)
+                for _file in st.session_state.project_tmp_dir.iterdir():
+                    temp_file = st.session_state.project_tmp_dir.joinpath(_file)
                     temp_file.unlink()
                 
                 texts = split_documents(documents)
                 
         except Exception as e:
             st.error(f"An error occurred: {e}")
-
-        st.session_state.retriever = embeddings_on_local_vectordb(texts, st.session_state.project_id)
+            
+        st.session_state.retriever = embeddings_on_local_vectordb(texts)
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
         st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
         database.projects.update_one({
@@ -124,8 +124,10 @@ def login():
         if user:
             st.session_state.logged_in = True
             st.success("Logged in successfully")
-            st.session_state.user_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
-            st.session_state.user_vector_store_dir.mkdir(parents=True, exist_ok=True)
+            st.session_state.project_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
+            st.session_state.project_vector_store_dir.mkdir(parents=True, exist_ok=True)
+            st.session_state.project_tmp_dir = TMP_DIR.joinpath(st.session_state.project_id)
+            st.session_state.project_tmp_dir.mkdir(parents=True, exist_ok=True)
         else:
             st.error("Invalid Project ID or password")
 
@@ -152,7 +154,7 @@ def boot():
                         model="text-embedding-3-large",
                         openai_api_key=OPENAI_API_KEY
                     ),
-                    persist_directory=st.session_state.user_vector_store_dir.as_posix()
+                    persist_directory=st.session_state.project_vector_store_dir.as_posix()
                 )
                 vectordb.persist()
                 st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
