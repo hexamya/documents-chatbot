@@ -12,6 +12,7 @@ from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.embeddings.openai import OpenAIEmbeddings
 from langchain_community.chat_message_histories import StreamlitChatMessageHistory
 
+import pandas as pd
 import streamlit as st
 
 
@@ -124,12 +125,13 @@ def display_document_history():
         st.info("No documents have been processed for this project yet.")
         return
     
-    data = [
-        {"Document Name": doc["name"], "Size (KB)": round(doc["size"] / 1024, 2)}
-        for doc in documentes
-    ]
+    data = {
+        "Document Name": [doc["name"] for doc in documentes],
+        "Size (KB)": [round(doc["size"] / 1024, 2) for doc in documentes]
+    }
+    df = pd.DataFrame(data)
     
-    st.table(data)
+    st.table(df)
 
 def login():
     project_id = st.text_input("Project ID")
@@ -172,8 +174,9 @@ def boot():
             )
             vectordb.persist()
             st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
-            st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
-
+            st.subheader("📚 Context of Documents")
+            st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
+            
         display_document_history()
 
         input_fields()
