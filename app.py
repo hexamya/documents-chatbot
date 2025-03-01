@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
+from textwrap import dedent
 
 from langchain.chains import RetrievalQA, ConversationalRetrievalChain
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -56,16 +57,30 @@ def embeddings_on_local_vectordb(texts):
     return retriever
 
 def query_llm(retriever, query, save=True):
+
+    context = st.session_state.get("context", "")
+    if context:
+        contextualized_query = dedent(f"""
+        Context about the documents:
+        <context>
+        {context}
+        </context>
+
+        Based on the above context and the retrieved information, please answer the following question:
+        {query}
+        """).strip()
+    else:
+        contextualized_query = query
+
     qa_chain = ConversationalRetrievalChain.from_llm(
         llm=ChatOpenAI(model="gpt-4o-mini", openai_api_key=OPENAI_API_KEY),
         retriever=retriever,
         return_source_documents=True,
     )
-    result = qa_chain({'question': query, 'chat_history': st.session_state.messages})
+    result = qa_chain({'question': contextualized_query, 'chat_history': st.session_state.messages})
     result = result['answer']
     if save:
         st.session_state.messages.append((query, result))
-        # Save chat message to database
         if "current_chat_id" in st.session_state:
             database.chat_messages.insert_one({
                 "project_id": st.session_state.project_id,
@@ -199,7 +214,6 @@ def load_chat(chat_id):
     st.session_state.current_chat_id = chat_id
     st.session_state.messages = []
     
-    # Load messages from database
     chat_messages = database.chat_messages.find({
         "project_id": st.session_state.project_id,
         "chat_id": chat_id
@@ -215,11 +229,9 @@ def manage_chats():
     with st.sidebar:
         st.subheader("💬 Chat History")
         
-        # Button to create a new chat
         if st.button("➕ New Chat"):
             create_new_chat()
         
-        # Display existing chats
         chats = list(database.chats.find({
             "project_id": st.session_state.project_id
         }).sort("created_at", -1))
@@ -230,16 +242,16 @@ def manage_chats():
                 create_new_chat()
         else:
             for chat in chats:
-                col1, col2 = st.columns([5, 1])
+                col1 = st.columns([5])
                 
-                # Highlight current chat
                 chat_name = chat["name"]
                 is_current = st.session_state.get("current_chat_id") == chat["chat_id"]
                 
                 if is_current:
+                    chat_name = f"✅ {chat_name}"
+                else:
                     chat_name = f"▶️ {chat_name}"
-                
-                # Chat selection
+
                 if col1.button(chat_name, key=f"select_{chat['chat_id']}"):
                     load_chat(chat["chat_id"])
 
@@ -250,9 +262,7 @@ def boot():
     if not st.session_state.logged_in:
         login()
     else:
-        # Initialize chat if needed
         if "current_chat_id" not in st.session_state:
-            # Check if user has any existing chats
             existing_chat = database.chats.find_one({"project_id": st.session_state.project_id})
             if existing_chat:
                 st.session_state.current_chat_id = existing_chat["chat_id"]
@@ -260,7 +270,6 @@ def boot():
             else:
                 create_new_chat()
         
-        # Display chat management in sidebar
         manage_chats()
         
         load_context()
@@ -270,16 +279,11 @@ def boot():
         input_fields()
         st.button("Submit Documents", on_click=process_documents)
 
-        if "messages" not in st.session_state:
-            st.session_state.messages = []
-        
-        # Display chat title
         if "current_chat_id" in st.session_state:
             current_chat = database.chats.find_one({"chat_id": st.session_state.current_chat_id})
             if current_chat:
                 st.subheader(f"💬 {current_chat['name']}")
         
-        # Display chat messages
         for message in st.session_state.messages:
             st.chat_message('human').write(message[0])
             st.chat_message('ai').write(message[1])
