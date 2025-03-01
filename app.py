@@ -79,6 +79,7 @@ def process_documents():
         st.warning(f"Please upload the documents.")
     else:
         try:
+            updated = False
             for source_doc in st.session_state.source_docs:
                 source_doc_info = {
                     "name": source_doc.name,
@@ -90,7 +91,8 @@ def process_documents():
                     continue
                 else:
                     database.documents.insert_one(source_doc_info)
-                
+                    updated = True
+
                 with tempfile.NamedTemporaryFile(delete=False, dir=st.session_state.project_tmp_dir.as_posix(), suffix='.pdf') as tmp_file:
                     tmp_file.write(source_doc.read())
                 
@@ -101,17 +103,18 @@ def process_documents():
                     temp_file.unlink()
                 
                 texts = split_documents(documents)
+                st.session_state.retriever = embeddings_on_local_vectordb(texts)
                 
         except Exception as e:
             st.error(f"An error occurred: {e}")
-            
-        st.session_state.retriever = embeddings_on_local_vectordb(texts)
-        summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
-        st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
-        database.projects.update_one(
-            {"project_id": st.session_state.project_id},
-            {"context": summary}
-        )
+        
+        if updated:
+            summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
+            st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
+            database.projects.update_one(
+                {"project_id": st.session_state.project_id},
+                {"context": summary}
+            )
 
 def login():
     project_id = st.text_input("Project ID")
