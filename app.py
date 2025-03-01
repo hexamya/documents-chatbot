@@ -210,18 +210,6 @@ def load_chat(chat_id):
     
     st.rerun()
 
-def delete_chat(chat_id):
-    """Delete a chat session and its messages"""
-    database.chats.delete_one({"chat_id": chat_id})
-    database.chat_messages.delete_many({"chat_id": chat_id})
-    
-    # If the deleted chat was the current one, reset current chat
-    if st.session_state.get("current_chat_id") == chat_id:
-        st.session_state.pop("current_chat_id", None)
-        st.session_state.messages = []
-    
-    st.rerun()
-
 def manage_chats():
     """Display and manage chat history in sidebar"""
     with st.sidebar:
@@ -254,18 +242,6 @@ def manage_chats():
                 # Chat selection
                 if col1.button(chat_name, key=f"select_{chat['chat_id']}"):
                     load_chat(chat["chat_id"])
-
-                # Delete chat option
-                if col2.button("🗑️", key=f"delete_{chat['chat_id']}"):
-                    if st.session_state.get("confirm_delete") == chat["chat_id"]:
-                        delete_chat(chat["chat_id"])
-                        st.session_state.pop("confirm_delete", None)
-                    else:
-                        st.session_state.confirm_delete = chat["chat_id"]
-        
-        # Confirm delete warning
-        if "confirm_delete" in st.session_state:
-            st.warning("Click the delete button again to confirm deletion.")
 
 def boot():
     if "logged_in" not in st.session_state:
