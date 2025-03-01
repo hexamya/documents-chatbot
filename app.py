@@ -251,7 +251,7 @@ def manage_chats():
                 else:
                     chat_name = f"▶️ {chat_name}"
 
-                if st.button(chat_name, key=f"select_{chat['chat_id']}", type="tertiary" use_container_width=True):
+                if st.button(chat_name, key=f"select_{chat['chat_id']}", type="tertiary", use_container_width=True):
                     load_chat(chat["chat_id"])
 
 def boot():
