@@ -129,7 +129,7 @@ def login():
             st.session_state.project_tmp_dir = TMP_DIR.joinpath(st.session_state.project_id)
             st.session_state.project_tmp_dir.mkdir(parents=True, exist_ok=True)
 
-            st.experimental_rerun()  # Refresh the page after successful login
+            st.rerun()
         else:
             st.error("Invalid Project ID or password")
     
