@@ -125,8 +125,8 @@ def boot():
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
 
-        if processing_info := st.session_state.get("processing_info"):
-            st.info(processing_info)
+    if processing_info := st.session_state.get("processing_info"):
+        st.info(processing_info)
 
 
 if __name__ == '__main__':
