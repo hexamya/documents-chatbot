@@ -91,7 +91,7 @@ def process_documents():
 
         st.session_state.retriever = embeddings_on_local_vectordb(texts)
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
-        st.text_area("Summary of Documents", value=summary, height=300 disabled=True)
+        st.text_area("Summary of Documents", value=summary, height=300, disabled=True)
 
 def boot():
     #
