@@ -3,9 +3,8 @@ from dotenv import load_dotenv
 from pathlib import Path
 
 from langchain.chains import RetrievalQA, ConversationalRetrievalChain
-from langchain_openai import OpenAIEmbeddings
+from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import Chroma
-from langchain_community.llms.openai import OpenAIChat
 from langchain_community.document_loaders import DirectoryLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.embeddings.openai import OpenAIEmbeddings
@@ -49,7 +48,7 @@ def embeddings_on_local_vectordb(texts):
 
 def query_llm(retriever, query):
     qa_chain = ConversationalRetrievalChain.from_llm(
-        llm=OpenAIChat(openai_api_key=OPENAI_API_KEY),
+        llm=ChatOpenAI(openai_api_key=OPENAI_API_KEY),
         retriever=retriever,
         return_source_documents=True,
     )
