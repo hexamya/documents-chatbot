@@ -36,8 +36,8 @@ st.markdown("""
 <style>
 .thin-divider {
     height: 1px;
-    background-color: #262730;
-    margin: 5px 0;
+    background-color: #gray;
+    margin: 1px 0;
 }
 </style>
 """, unsafe_allow_html=True)
