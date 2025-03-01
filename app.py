@@ -107,6 +107,18 @@ def boot():
     #
     if query := st.chat_input():
         st.chat_message("human").write(query)
+
+        if "retriever" not in st.session_state:
+            vectordb = Chroma(
+                embedding=OpenAIEmbeddings(
+                    model="text-embedding-3-large",
+                    openai_api_key=OPENAI_API_KEY
+                ),
+                persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
+            )
+            vectordb.persist()
+            st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
         # Update chat messages after new query
