@@ -1,6 +1,8 @@
 import os
 import pymongo
 import tempfile
+import uuid
+from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -63,11 +65,19 @@ def query_llm(retriever, query, save=True):
     result = result['answer']
     if save:
         st.session_state.messages.append((query, result))
+        # Save chat message to database
+        if "current_chat_id" in st.session_state:
+            database.chat_messages.insert_one({
+                "project_id": st.session_state.project_id,
+                "chat_id": st.session_state.current_chat_id,
+                "user_message": query,
+                "ai_message": result,
+                "timestamp": datetime.now()
+            })
 
     return result
 
 def input_fields():
-    
     with st.sidebar:
         st.session_state.context_prompt = st.text_area("Context Prompt")
 
@@ -119,15 +129,15 @@ def process_documents():
 
 def display_document_history():
     st.subheader("📚 Processed Documents")
-    documentes = list(database.documents.find({"project_id": st.session_state.project_id}))
+    documents = list(database.documents.find({"project_id": st.session_state.project_id}))
     
-    if not documentes:
+    if not documents:
         st.info("No documents have been processed for this project yet.")
         return
     
     data = {
-        "Document Name": [doc["name"] for doc in documentes],
-        "Size (KB)": [int(doc["size"] / 1024) for doc in documentes]
+        "Document Name": [doc["name"] for doc in documents],
+        "Size (KB)": [int(doc["size"] / 1024) for doc in documents]
     }
     df = pd.DataFrame(data)
     df.index = df.index + 1
@@ -156,7 +166,124 @@ def login():
             st.rerun()
         else:
             st.error("Invalid Project ID or password")
+
+def create_new_chat():
+    """Create a new chat session"""
+    chat_id = str(uuid.uuid4())
+    chat_name = f"Chat {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     
+    database.chats.insert_one({
+        "chat_id": chat_id,
+        "project_id": st.session_state.project_id,
+        "name": chat_name,
+        "created_at": datetime.now()
+    })
+    
+    st.session_state.current_chat_id = chat_id
+    st.session_state.messages = []
+    st.rerun()
+
+def load_chat(chat_id):
+    """Load messages from a specific chat"""
+    st.session_state.current_chat_id = chat_id
+    st.session_state.messages = []
+    
+    # Load messages from database
+    chat_messages = database.chat_messages.find({
+        "project_id": st.session_state.project_id,
+        "chat_id": chat_id
+    }).sort("timestamp", 1)
+    
+    for msg in chat_messages:
+        st.session_state.messages.append((msg["user_message"], msg["ai_message"]))
+    
+    st.rerun()
+
+def rename_chat(chat_id, new_name):
+    """Rename a chat session"""
+    database.chats.update_one(
+        {"chat_id": chat_id}, 
+        {"$set": {"name": new_name}}
+    )
+
+def delete_chat(chat_id):
+    """Delete a chat session and its messages"""
+    database.chats.delete_one({"chat_id": chat_id})
+    database.chat_messages.delete_many({"chat_id": chat_id})
+    
+    # If the deleted chat was the current one, reset current chat
+    if st.session_state.get("current_chat_id") == chat_id:
+        st.session_state.pop("current_chat_id", None)
+        st.session_state.messages = []
+    
+    st.rerun()
+
+def manage_chats():
+    """Display and manage chat history in sidebar"""
+    with st.sidebar:
+        st.subheader("💬 Chat History")
+        
+        # Button to create a new chat
+        if st.button("+ New Chat"):
+            create_new_chat()
+        
+        # Display existing chats
+        chats = list(database.chats.find({
+            "project_id": st.session_state.project_id
+        }).sort("created_at", -1))
+        
+        if not chats:
+            st.info("No chat history found. Start a new chat!")
+            if "current_chat_id" not in st.session_state:
+                create_new_chat()
+        else:
+            for chat in chats:
+                col1, col2, col3 = st.columns([3, 1, 1])
+                
+                # Highlight current chat
+                chat_name = chat["name"]
+                is_current = st.session_state.get("current_chat_id") == chat["chat_id"]
+                
+                if is_current:
+                    chat_name = f"▶️ {chat_name}"
+                
+                # Chat selection
+                if col1.button(chat_name, key=f"select_{chat['chat_id']}"):
+                    load_chat(chat["chat_id"])
+                
+                # Rename chat option
+                if col2.button("✏️", key=f"rename_{chat['chat_id']}"):
+                    st.session_state.rename_chat_id = chat["chat_id"]
+                    st.session_state.rename_chat_name = chat["name"]
+                
+                # Delete chat option
+                if col3.button("🗑️", key=f"delete_{chat['chat_id']}"):
+                    if st.session_state.get("confirm_delete") == chat["chat_id"]:
+                        delete_chat(chat["chat_id"])
+                        st.session_state.pop("confirm_delete", None)
+                    else:
+                        st.session_state.confirm_delete = chat["chat_id"]
+        
+        # Rename chat dialog
+        if "rename_chat_id" in st.session_state:
+            with st.form(key="rename_form"):
+                new_name = st.text_input("New name", value=st.session_state.rename_chat_name)
+                col1, col2 = st.columns(2)
+                
+                if col1.form_submit_button("Save"):
+                    rename_chat(st.session_state.rename_chat_id, new_name)
+                    st.session_state.pop("rename_chat_id", None)
+                    st.session_state.pop("rename_chat_name", None)
+                    st.rerun()
+                
+                if col2.form_submit_button("Cancel"):
+                    st.session_state.pop("rename_chat_id", None)
+                    st.session_state.pop("rename_chat_name", None)
+                    st.rerun()
+        
+        # Confirm delete warning
+        if "confirm_delete" in st.session_state:
+            st.warning("Click the delete button again to confirm deletion.")
 
 def boot():
     if "logged_in" not in st.session_state:
@@ -165,6 +292,19 @@ def boot():
     if not st.session_state.logged_in:
         login()
     else:
+        # Initialize chat if needed
+        if "current_chat_id" not in st.session_state:
+            # Check if user has any existing chats
+            existing_chat = database.chats.find_one({"project_id": st.session_state.project_id})
+            if existing_chat:
+                st.session_state.current_chat_id = existing_chat["chat_id"]
+                load_chat(existing_chat["chat_id"])
+            else:
+                create_new_chat()
+        
+        # Display chat management in sidebar
+        manage_chats()
+        
         if context := st.session_state.context:
             vectordb = Chroma(
                 embedding_function=OpenAIEmbeddings(
@@ -185,9 +325,18 @@ def boot():
 
         if "messages" not in st.session_state:
             st.session_state.messages = []
+        
+        # Display chat title
+        if "current_chat_id" in st.session_state:
+            current_chat = database.chats.find_one({"chat_id": st.session_state.current_chat_id})
+            if current_chat:
+                st.subheader(f"💬 {current_chat['name']}")
+        
+        # Display chat messages
         for message in st.session_state.messages:
             st.chat_message('human').write(message[0])
-            st.chat_message('ai').write(message[1])    
+            st.chat_message('ai').write(message[1])
+            
         if query := st.chat_input():
             st.chat_message("human").write(query)
 
