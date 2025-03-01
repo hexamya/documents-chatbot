@@ -109,6 +109,10 @@ def boot():
         st.chat_message("human").write(query)
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
+        # Update chat messages after new query
+        for message in st.session_state.messages:
+            st.chat_message('human').write(message[0])
+            st.chat_message('ai').write(message[1])    
 
 if __name__ == '__main__':
     #
