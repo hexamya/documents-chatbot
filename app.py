@@ -32,6 +32,15 @@ database = client.rag
 st.set_page_config(page_title="Your Documents ChatBot")
 st.title("Your Documents ChatBot")
 
+st.markdown("""
+<style>
+.thin-divider {
+    height: 1px;
+    background-color: #e0e0e0;
+    margin: 10px 0;
+}
+</style>
+""", unsafe_allow_html=True)
 
 def load_documents():
     loader = DirectoryLoader(st.session_state.project_tmp_dir.as_posix(), glob='**/*.pdf')
@@ -253,7 +262,8 @@ def manage_chats():
 
                 if st.button(chat_name, key=f"select_{chat['chat_id']}", type="tertiary", use_container_width=True):
                     load_chat(chat["chat_id"])
-                st.divider()
+                st.markdown("<div class='thin-divider'></div>", unsafe_allow_html=True)
+
 
 def boot():
     if "logged_in" not in st.session_state:
