@@ -6,3 +6,4 @@ langchain-openai
 unstructured
 unstructured[pdf]
 chromadb
+pymongo

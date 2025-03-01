@@ -1,6 +1,8 @@
-import os, tempfile
-from dotenv import load_dotenv
+import os
+import pymongo
+import tempfile
 from pathlib import Path
+from dotenv import load_dotenv
 
 from langchain.chains import RetrievalQA, ConversationalRetrievalChain
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -18,6 +20,10 @@ LOCAL_VECTOR_STORE_DIR = Path(__file__).resolve().parent.joinpath('data', 'vecto
 
 load_dotenv()  # Load environment variables from .env file
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+MONGODB_URI = os.getenv("MONGODB_URI")
+
+client = pymongo.MongoClient(MONGODB_URI)
+database = client.rag
 
 st.set_page_config(page_title="Your Documents ChatBot")
 st.title("Your Documents ChatBot")
@@ -97,7 +103,11 @@ def login():
     st.session_state.username = st.text_input("Username")
     st.session_state.password = st.text_input("Password", type="password")
     if st.button("Login"):
-        if st.session_state.username == "admin" and st.session_state.password == "password":
+        user = database.users.find_one({
+            "username": st.session_state.username,
+            "password": st.session_state.password
+        })
+        if user:
             st.session_state.logged_in = True
             st.success("Logged in successfully")
         else:
