@@ -72,7 +72,7 @@ def process_documents():
     if not st.session_state.your_gmail or not st.session_state.source_docs:
         st.warning(f"Please upload the documents and provide your Gmail.")
     else:
-        st.info(f"Processing... Please wait.")
+        st.session_state.processing_info = "Processing... Please wait."
         try:
             for source_doc in st.session_state.source_docs:
                 #
@@ -90,6 +90,7 @@ def process_documents():
         except Exception as e:
             st.error(f"An error occurred: {e}")
 
+        st.session_state.processing_info = "Done!"
         st.session_state.retriever = embeddings_on_local_vectordb(texts)
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
         st.text_area("Summary of Documents", value=summary, disabled=True)
@@ -123,6 +124,10 @@ def boot():
 
         response = query_llm(st.session_state.retriever, query)
         st.chat_message("ai").write(response)
+
+        if processing_info := st.session_state.get("processing_info"):
+            st.info(processing_info)
+
 
 if __name__ == '__main__':
     #
