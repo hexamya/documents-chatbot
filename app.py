@@ -129,7 +129,8 @@ def display_document_history():
         "Document Name": [doc["name"] for doc in documentes],
         "Size (KB)": [int(doc["size"] / 1024) for doc in documentes]
     }
-    df = pd.DataFrame(data, index=False)
+    df.index = df.index + 1
+    df = pd.DataFrame(data)
     
     st.table(df)
 
