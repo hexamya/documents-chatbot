@@ -110,7 +110,7 @@ def boot():
 
         if "retriever" not in st.session_state:
             vectordb = Chroma(
-                embedding=OpenAIEmbeddings(
+                embedding_function=OpenAIEmbeddings(
                     model="text-embedding-3-large",
                     openai_api_key=OPENAI_API_KEY
                 ),
