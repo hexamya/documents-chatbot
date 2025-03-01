@@ -46,7 +46,7 @@ def embeddings_on_local_vectordb(texts):
             model="text-embedding-3-large",
             openai_api_key=OPENAI_API_KEY
         ),
-        persist_directory=st.session_state.user_vector_store_dir
+        persist_directory=st.session_state.user_vector_store_dir.as_posix()
     )
     vectordb.persist()
     retriever = vectordb.as_retriever(search_kwargs={'k': 7})
@@ -124,7 +124,7 @@ def login():
         if user:
             st.session_state.logged_in = True
             st.success("Logged in successfully")
-            st.session_state.user_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id).as_posix()
+            st.session_state.user_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
             st.session_state.user_vector_store_dir.mkdir(parents=True, exist_ok=True)
         else:
             st.error("Invalid Project ID or password")
@@ -152,7 +152,7 @@ def boot():
                         model="text-embedding-3-large",
                         openai_api_key=OPENAI_API_KEY
                     ),
-                    persist_directory=st.session_state.user_vector_store_dir
+                    persist_directory=st.session_state.user_vector_store_dir.as_posix()
                 )
                 vectordb.persist()
                 st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
