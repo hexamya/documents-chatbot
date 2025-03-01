@@ -72,29 +72,27 @@ def process_documents():
     if not st.session_state.your_gmail or not st.session_state.source_docs:
         st.warning(f"Please upload the documents and provide your Gmail.")
     else:
-        if 1:
+        st.info(f"Processing... Please wait.")
+        try:
             for source_doc in st.session_state.source_docs:
                 #
                 with tempfile.NamedTemporaryFile(delete=False, dir=TMP_DIR.as_posix(), suffix='.pdf') as tmp_file:
                     tmp_file.write(source_doc.read())
                 #
-                st.success(f"Successfully uploaded {source_doc.name}")
                 documents = load_documents()
-                st.success(f"Successfully loaded {source_doc.name}")
                 #
                 for _file in TMP_DIR.iterdir():
                     temp_file = TMP_DIR.joinpath(_file)
                     temp_file.unlink()
                 #
-                st.success(f"Successfully unlinked {source_doc.name}")
                 texts = split_documents(documents)
                 #
-                st.session_state.retriever = embeddings_on_local_vectordb(texts)
-                summary = query_llm(st.session_state.retriever, "Summarize the documents.")
-                st.text_area("Summary of Documents", value=summary, height=200)
-        # except Exception as e:
-        else:
+        except Exception as e:
             st.error(f"An error occurred: {e}")
+
+        st.session_state.retriever = embeddings_on_local_vectordb(texts)
+        summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
+        st.text_area("Summary of Documents", value=summary, height=200, disabled=True)
 
 def boot():
     #
