@@ -135,18 +135,6 @@ def login():
             st.session_state.project_tmp_dir = TMP_DIR.joinpath(st.session_state.project_id)
             st.session_state.project_tmp_dir.mkdir(parents=True, exist_ok=True)
 
-            if context := st.session_state.context:
-                vectordb = Chroma(
-                    embedding_function=OpenAIEmbeddings(
-                        model="text-embedding-3-large",
-                        openai_api_key=OPENAI_API_KEY
-                    ),
-                    persist_directory=st.session_state.project_vector_store_dir.as_posix()
-                )
-                vectordb.persist()
-                st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
-                st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
-
             st.rerun()
         else:
             st.error("Invalid Project ID or password")
@@ -159,6 +147,18 @@ def boot():
     if not st.session_state.logged_in:
         login()
     else:
+        if context := st.session_state.context:
+            vectordb = Chroma(
+                embedding_function=OpenAIEmbeddings(
+                    model="text-embedding-3-large",
+                    openai_api_key=OPENAI_API_KEY
+                ),
+                persist_directory=st.session_state.project_vector_store_dir.as_posix()
+            )
+            vectordb.persist()
+            st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+            st.text_area("Context | Summary of Documents", value=context, height=300, disabled=True)
+
         input_fields()
         st.button("Submit Documents", on_click=process_documents)
 
