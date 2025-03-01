@@ -242,7 +242,7 @@ def manage_chats():
                 create_new_chat()
         else:
             for chat in chats:
-                col1, col2 = st.columns([5, 1, 1])
+                col1, col2 = st.columns([5, 1])
                 
                 # Highlight current chat
                 chat_name = chat["name"]
