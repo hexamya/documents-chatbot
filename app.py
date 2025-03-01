@@ -241,9 +241,7 @@ def manage_chats():
             if "current_chat_id" not in st.session_state:
                 create_new_chat()
         else:
-            for chat in chats:
-                col1 = st.columns([5,])
-                
+            for chat in chats:                
                 chat_name = chat["name"]
                 is_current = st.session_state.get("current_chat_id") == chat["chat_id"]
                 
@@ -252,7 +250,7 @@ def manage_chats():
                 else:
                     chat_name = f"▶️ {chat_name}"
 
-                if col1.button(chat_name, key=f"select_{chat['chat_id']}"):
+                if st.button(chat_name, key=f"select_{chat['chat_id']}"):
                     load_chat(chat["chat_id"])
 
 def boot():
