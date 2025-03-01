@@ -228,9 +228,9 @@ def load_chat(chat_id):
 def manage_chats():
     """Display and manage chat history in sidebar"""
     with st.sidebar:
-        st.subheader("💬 Chat History")
+        st.subheader("💬 Chat History", divider='rainbow')
         
-        if st.button("➕ New Chat"):
+        if st.button("New Chat", type="primary", icon="➕"):
             create_new_chat()
         
         chats = list(database.chats.find({
@@ -251,7 +251,7 @@ def manage_chats():
                 else:
                     chat_name = f"▶️ {chat_name}"
 
-                if st.button(chat_name, key=f"select_{chat['chat_id']}"):
+                if st.button(chat_name, key=f"select_{chat['chat_id']}", type="tertiary" use_container_width=True):
                     load_chat(chat["chat_id"])
 
 def boot():
