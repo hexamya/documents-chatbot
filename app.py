@@ -134,6 +134,7 @@ def process_documents():
         if updated:
             summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
             st.text_area("Context | Summary of Documents", value=summary, height=300, disabled=True)
+            st.session_state.context = summary
             database.projects.update_one(
                 {"project_id": st.session_state.project_id},
                 {"$set": {"context": summary}}
