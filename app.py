@@ -93,38 +93,46 @@ def process_documents():
         summary = query_llm(st.session_state.retriever, "Summarize the documents.", save=False)
         st.text_area("Summary of Documents", value=summary, height=300, disabled=True)
 
+def login():
+    st.session_state.username = st.text_input("Username")
+    st.session_state.password = st.text_input("Password", type="password")
+    if st.button("Login"):
+        if st.session_state.username == "admin" and st.session_state.password == "password":
+            st.session_state.logged_in = True
+            st.success("Logged in successfully")
+        else:
+            st.error("Invalid username or password")
+
 def boot():
-    #
-    input_fields()
-    #
-    st.button("Submit Documents", on_click=process_documents)
-    #
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
-    #
-    for message in st.session_state.messages:
-        st.chat_message('human').write(message[0])
-        st.chat_message('ai').write(message[1])    
-    #
-    if query := st.chat_input():
-        st.chat_message("human").write(query)
+    if "logged_in" not in st.session_state:
+        st.session_state.logged_in = False
 
-        if "retriever" not in st.session_state:
-            vectordb = Chroma(
-                embedding_function=OpenAIEmbeddings(
-                    model="text-embedding-3-large",
-                    openai_api_key=OPENAI_API_KEY
-                ),
-                persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
-            )
-            vectordb.persist()
-            st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
+    if not st.session_state.logged_in:
+        login()
+    else:
+        input_fields()
+        st.button("Submit Documents", on_click=process_documents)
+        if "messages" not in st.session_state:
+            st.session_state.messages = []
+        for message in st.session_state.messages:
+            st.chat_message('human').write(message[0])
+            st.chat_message('ai').write(message[1])    
+        if query := st.chat_input():
+            st.chat_message("human").write(query)
 
-        response = query_llm(st.session_state.retriever, query)
-        st.chat_message("ai").write(response)
+            if "retriever" not in st.session_state:
+                vectordb = Chroma(
+                    embedding_function=OpenAIEmbeddings(
+                        model="text-embedding-3-large",
+                        openai_api_key=OPENAI_API_KEY
+                    ),
+                    persist_directory=LOCAL_VECTOR_STORE_DIR.as_posix()
+                )
+                vectordb.persist()
+                st.session_state.retriever = vectordb.as_retriever(search_kwargs={'k': 7})
 
+            response = query_llm(st.session_state.retriever, query)
+            st.chat_message("ai").write(response)
 
 if __name__ == '__main__':
-    #
     boot()
-    
