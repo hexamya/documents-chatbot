@@ -53,7 +53,7 @@ def boot():
                 st.error("No knowledge base.")
             else:
                 response = query_llm(st.session_state.retriever, query, st.session_state.messages, st.session_state.context)
-                save_message()
+                save_message(query, response)
                 st.chat_message("ai").write(response)
 
 if __name__ == '__main__':
