@@ -25,7 +25,7 @@ def load_vectordb(persist_directory):
             model="text-embedding-3-large",
             openai_api_key=OPENAI_API_KEY
         ),
-        persist_directory=persist_directory
+        persist_directory=persist_directory.as_posix()
     )
     vectordb.persist()
 
