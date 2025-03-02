@@ -39,7 +39,7 @@ def process_documents():
             
             texts = split_documents(documents)
 
-            st.session_state.retriever = embeddings_on_vectordb(texts)
+            st.session_state.retriever = embeddings_on_vectordb(texts, st.session_state.project_vector_store_dir)
         
         if updated:
             st.session_state.context = query_llm(st.session_state.retriever, "Summarize the documents.")
