@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 
 from datetime import datetime
-from components import process_documents
+from components.documents_processing import documents_processing
 from components.authentication import authentication_form
 from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
 from components.documents_information import documents_Context, documents_table
@@ -38,7 +38,7 @@ def boot():
         # st.session_state.web_search = st.toggle('Use Web Search')
         
         st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
-        st.button("Submit Documents", on_click=process_documents)
+        st.button("Submit Documents", on_click=documents_processing)
 
         st.subheader(f"💬 {current_chat['name']}")
         
