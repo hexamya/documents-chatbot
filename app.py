@@ -28,13 +28,12 @@ def boot():
                 load_chat(current_chat["chat_id"])
             else:
                 current_chat = create_new_chat()
-        
-        manage_chats()
-        
+                
         documents_Context()
 
         documents_table()
 
+        manage_chats()
         # st.session_state.web_search = st.toggle('Use Web Search')
         
         st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
