@@ -8,9 +8,12 @@ def authentication_form():
     with st.form(key='authentication_form'):
         project_id = st.text_input("Project ID")
         password = st.text_input("Password", type="password")
-        register_submit_button = st.form_submit_button(label='Register')
-        login_submit_button = st.form_submit_button(label='Login')
-
+        col1, col2 = st.columns(2)
+        with col1:
+            register_submit_button = st.form_submit_button(label='Register')
+        with col2:
+            login_submit_button = st.form_submit_button(label='Login')
+            
     if register_submit_button:
         existing_project = db.projects.find_one({"project_id": project_id})
         if existing_project:
