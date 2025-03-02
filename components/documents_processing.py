@@ -2,6 +2,7 @@ import tempfile
 import streamlit as st
 from core.embeddings import embeddings_on_vectordb, load_documents, split_documents
 from core.generation import query_llm
+from core.retrieval import retriever
 from utils.database import db
 
 
@@ -39,7 +40,8 @@ def process_documents():
             
             texts = split_documents(documents)
 
-            st.session_state.retriever = embeddings_on_vectordb(texts, st.session_state.project_vector_store_dir)
+            vectordb = embeddings_on_vectordb(texts, st.session_state.project_vector_store_dir)
+            st.session_state.retriever = retriever(vectordb)
         
         if updated:
             st.session_state.context = query_llm(st.session_state.retriever, "Summarize the documents.")
