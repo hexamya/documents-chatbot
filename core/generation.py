@@ -3,7 +3,7 @@ from textwrap import dedent
 from langchain.chains import ConversationalRetrievalChain
 from langchain_openai import ChatOpenAI
 
-from src.utils.config import OPENAI_API_KEY
+from utils.config import OPENAI_API_KEY
 
 
 def query_llm(retriever, query, messages=None, context=None):
