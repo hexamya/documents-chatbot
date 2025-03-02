@@ -5,7 +5,7 @@ import streamlit as st
 from datetime import datetime
 from components import process_documents
 from components.authentication import authentication_form
-from components.chat_management import create_new_chat, load_chat, manage_chats
+from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
 from components.documents_information import documents_Context, documents_table
 from core.generation import query_llm
 from utils.database import db
@@ -52,7 +52,8 @@ def boot():
             if "retriever" not in st.session_state:
                 st.error("No knowledge base.")
             else:
-                response = query_llm(st.session_state.retriever, query)
+                response = query_llm(st.session_state.retriever, query, st.session_state.messages, st.session_state.context)
+                save_message()
                 st.chat_message("ai").write(response)
 
 if __name__ == '__main__':

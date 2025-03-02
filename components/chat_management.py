@@ -74,10 +74,10 @@ def load_chat(chat_id):
     st.rerun()
 
 
-def save_message(project_id, chat_id, user_message, ai_message):
+def save_message(user_message, ai_message):
     db.chat_messages.insert_one({
-        "project_id": project_id,
-        "chat_id": chat_id,
+        "project_id": st.session_state.project_id,
+        "chat_id": st.session_state.current_chat_id,
         "user_message": user_message,
         "ai_message": ai_message,
         "timestamp": datetime.now()
