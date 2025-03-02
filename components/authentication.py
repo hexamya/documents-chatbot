@@ -44,8 +44,7 @@ def authentication_form():
             st.session_state.project_tmp_dir.mkdir(parents=True, exist_ok=True)
 
             st.success("Logged in successfully")
-            return True
+            st.rerun()
         else:
             st.error("Invalid Project ID or password")
-            return False
         
