@@ -31,7 +31,7 @@ def process_documents():
             ) as tmp_file:
                 tmp_file.write(source_doc.read())
             
-            documents = load_documents()
+            documents = load_documents(st.session_state.project_tmp_dir)
             
             for _file in st.session_state.project_tmp_dir.iterdir():
                 temp_file = st.session_state.project_tmp_dir.joinpath(_file)
