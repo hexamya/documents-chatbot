@@ -172,9 +172,12 @@ def load_context():
         st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
 
 def login():
-    project_id = st.text_input("Project ID")
-    password = st.text_input("Password", type="password")
-    if st.button("Login"):
+    with st.form(key='login_form'):
+        project_id = st.text_input("Project ID")
+        password = st.text_input("Password", type="password")
+        submit_button = st.form_submit_button(label='Login')
+
+    if submit_button:
         user = database.projects.find_one({
             "project_id": project_id,
             "password": password
@@ -193,6 +196,25 @@ def login():
             st.rerun()
         else:
             st.error("Invalid Project ID or password")
+
+def register():
+    st.header("Register New Project")
+    with st.form(key='register_form'):
+        project_id = st.text_input("Project ID")
+        password = st.text_input("Password", type="password")
+        submit_button = st.form_submit_button(label='Register')
+
+    if submit_button:
+        existing_project = database.projects.find_one({"project_id": project_id})
+        if existing_project:
+            st.error("Project ID already exists. Please choose a different Project ID.")
+        else:
+            database.projects.insert_one({
+                "project_id": project_id,
+                "password": password,
+                "context": ""
+            })
+            st.success("Project registered successfully. You can now log in.")
 
 def create_new_chat():
     """Create a new chat session"""
@@ -260,6 +282,7 @@ def boot():
 
     if not st.session_state.logged_in:
         login()
+        register()
     else:
         if "current_chat_id" not in st.session_state:
             existing_chat = database.chats.find_one({"project_id": st.session_state.project_id})
