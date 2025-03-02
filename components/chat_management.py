@@ -82,3 +82,6 @@ def save_message(user_message, ai_message):
         "ai_message": ai_message,
         "timestamp": datetime.now()
     })
+
+    st.session_state.messages.append((user_message, ai_message))
+    
