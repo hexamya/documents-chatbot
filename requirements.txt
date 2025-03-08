@@ -3,7 +3,7 @@ load_dotenv
 langchain
 langchain-community
 langchain-openai
+langchain-chromadb
 unstructured
 unstructured[pdf]
-chromadb
 pymongo
