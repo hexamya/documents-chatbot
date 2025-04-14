@@ -1,4 +1,6 @@
 import os
+import streamlit as st
+
 from utils.config import OPENAI_API_KEY
 from langchain.chat_models import init_chat_model
 from langgraph.graph import MessagesState, StateGraph, END
@@ -9,12 +11,11 @@ from langchain.chains import create_citation_fuzzy_match_runnable
 from core.embeddings import initialize_vector_store, initialize_embeddings
 
 import logging
-import streamlit as st
 
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
 llm = init_chat_model("gpt-4o", model_provider="openai")
-
+project_id = st.session_state.project_id
 
 graph_builder = StateGraph(MessagesState)
 
@@ -22,7 +23,6 @@ graph_builder = StateGraph(MessagesState)
 @tool(response_format="content_and_artifact")
 def retrieve(query: str):
     """Retrieve information related to a query."""
-    project_id = st.session_state.project_id
     logging.error(f"Project ID: {project_id}")
     vector_store = initialize_vector_store(project_id)
     embeddings = initialize_embeddings()
