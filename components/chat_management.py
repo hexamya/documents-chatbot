@@ -6,10 +6,10 @@ from utils.database import db
 
 def manage_chats():
     with st.sidebar:
-        st.subheader("💬 Chat History", divider='rainbow')
+        st.subheader("💬 چت‌های پیشین", divider='rainbow')
         
         if st.button(
-            label="New Chat", 
+            label="چت جدید", 
             type="primary", 
             icon="➕", 
             use_container_width=True
@@ -21,7 +21,7 @@ def manage_chats():
         }).sort("created_at", -1))
         
         if not chats:
-            st.info("No chat history found. Start a new chat!")
+            st.info("چتی یافت نشد. یک چت جدید شروع کنید!")
             if "current_chat_id" not in st.session_state:
                 create_new_chat()
         else:
@@ -69,19 +69,20 @@ def load_chat(chat_id):
     }).sort("timestamp", 1)
     
     for msg in chat_messages:
-        st.session_state.messages.append((msg["user_message"], msg["ai_message"]))
+        st.session_state.messages.append((msg["user_message"], msg["ai_message"], msg["refrences"]))
     
     st.rerun()
 
 
-def save_message(user_message, ai_message):
+def save_message(user_message, ai_message, refrences):
     db.chat_messages.insert_one({
         "project_id": st.session_state.project_id,
         "chat_id": st.session_state.current_chat_id,
         "user_message": user_message,
         "ai_message": ai_message,
+        "refrences": refrences,
         "timestamp": datetime.now()
     })
 
-    st.session_state.messages.append((user_message, ai_message))
+    st.session_state.messages.append((user_message, ai_message, refrences))
     

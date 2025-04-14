@@ -1,9 +1,11 @@
-import uuid
-import pandas as pd
 import streamlit as st
-import logging
 
+import logging
+import uuid
+from bson import ObjectId
+import pandas as pd
 from datetime import datetime
+
 from components.documents_processing import process_documents
 from components.authentication import authentication_form
 from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
@@ -12,14 +14,29 @@ from core.generation import compile_graph
 from utils.database import db
 
 
-st.set_page_config(page_title="Your Documents ChatBot")
-st.title("Your Documents ChatBot")
+st.set_page_config(page_title="دستیار چت با فایل", page_icon="")
+st.title("دستیار چت با فایل")
 
 
-def sources(refs, refs_chunks):
+st.markdown("""
+<style>               
+    body {
+        direction: rtl;
+    }
+    .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput {
+        text-align: right;
+    }
+    div[data-testid="stChatMessageContent"] {
+        text-align: right;
+    }
+</style>     
+""", unsafe_allow_html=True)
+
+
+def sources(refs):
     with st.expander("منابع"):
         for i, ref in enumerate(refs):             
-            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {ref[0]}</b> {" | " + ref[1].replace(".docx", "")}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[1].replace(".pdf", "")}</b> صفحات {"، ".join(map(str, refs[ref]))}</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
@@ -77,28 +94,26 @@ def boot():
                 for step in graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
                     response_steps.append(step)
 
-                refs = []
-                refs_chunks = []
+                refs = {}
                 if len(response_steps) == 3:
                     response = response_steps[2]["generate"]["messages"][0].content
                     tools = response_steps[1]["tools"]["messages"]
                     logging.error(response_steps)
                     if tools:
                         for ref in tools[0].artifact:
-                            if (ref_metadata := (ref.metadata["header"], ref.metadata["source"])) not in refs:
-                                refs.append(ref_metadata)
-                                refs_chunks.append(ref.page_content)
+                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                            if (ref_metadata := (ref.metadata["file_id"], file["name"])) not in refs:
+                                refs[ref_metadata] = [ref.metadata["page"]]
                             else:
-                                refs_chunks[refs.index(ref_metadata)] += ref.page_content
+                                refs[ref_metadata].append(ref.metadata["page"])
                 else:
                     response = response_steps[0]["query_or_respond"]["messages"][0].content
 
                 st.chat_message("ai").write(response)
                 if refs:
-                    sources(refs, refs_chunks)
+                    sources(refs)
 
-                st.session_state.messages.append((query, response, refs, refs_chunks))
-
+                save_message(query, response, refs)
 
 if __name__ == '__main__':
     boot()
