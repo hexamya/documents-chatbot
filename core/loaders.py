@@ -30,8 +30,8 @@ def load_documents(project_id: str, file_path: str, file_id: str) -> List[Docume
 
 def documents_splitter(documents: List[Document]) -> List[Document]:
     text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=2000,
-        chunk_overlap=200
+        chunk_size=300,
+        chunk_overlap=100
     )
     splitted_documents = text_splitter.split_documents(documents)
     

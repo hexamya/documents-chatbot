@@ -30,15 +30,15 @@ def compile_graph(project_id: str):
         embeddings = initialize_embeddings()
         embedding = embeddings.embed_query(query)
 
-        retrieved_docs = vector_store.similarity_search_by_vector(embedding, k=3)
+        retrieved_docs = vector_store.similarity_search_by_vector(embedding, k=5)
 
         final_retrieved_docs = []
         for doc in retrieved_docs:
             ids = vector_store.get(where={"file_id": doc.metadata["file_id"]})["ids"]
 
             current_pos = ids.index(doc.id)
-            start_idx = max(0, current_pos - 1)
-            end_idx = min(len(ids), current_pos + 1)
+            start_idx = max(0, current_pos - 10)
+            end_idx = min(len(ids), current_pos + 10)
 
             context_ids = ids[start_idx:end_idx]
 
@@ -47,10 +47,17 @@ def compile_graph(project_id: str):
                 if new_doc not in final_retrieved_docs:
                     final_retrieved_docs.append(new_doc)
 
-        sorted_retrieved_docs = sorted(final_retrieved_docs, key=lambda x: (x.metadata["file_id"], x.metadata["page"]))
+        continues_retrieved_docs = {}
+        for doc in final_retrieved_docs:
+            if (metadata_str := str(doc.metadata)) not in continues_retrieved_docs:
+                continues_retrieved_docs[metadata_str] = doc
+            else:
+                continues_retrieved_docs[metadata_str].page_content += "\n\n" + doc.page_content
+        
+        final_retrieved_docs = list(continues_retrieved_docs.values())
 
         lines = []
-        for i, doc in enumerate(sorted_retrieved_docs):
+        for i, doc in enumerate(final_retrieved_docs):
             lines.append(f"Source ID: {i+1}")
             lines.append(f"Article Snippet: {doc.page_content}")
 
@@ -58,7 +65,7 @@ def compile_graph(project_id: str):
 
         logging.error(f"Retrieved {len(final_retrieved_docs)} documents")
 
-        return serialized, sorted_retrieved_docs
+        return serialized, final_retrieved_docs
 
 
     def query_or_respond(state: MessagesState):
