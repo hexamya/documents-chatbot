@@ -24,7 +24,7 @@ st.markdown("""
         direction: rtl;
         text-align: right;
     }
-    div[data-testid="stTextInputRootElement"] {
+    .stFileUploader, .stTextInputRootElement, .stFileUploaderDropzoneInput, div[data-testid="stTextInputRootElement"] {
         text-align: left!important;
         direction: ltr!important;
     }
