@@ -20,11 +20,11 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    * {
+    stHeading, stTabs, stButton, stElementContainer, stTable, stSidebar, stAppViewContainer, stApp {
         direction: rtl;
         text-align: right;
     }
-    stFileUploader, stTextInputRootElement {
+    stFileUploader, stTextInputRootElement, stFileUploaderDropzoneInput {
         text-align: left!important;
         direction: ltr!important;
     }
