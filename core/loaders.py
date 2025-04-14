@@ -17,10 +17,10 @@ def load_documents(project_id: str, file_path: str, file_id: str) -> List[Docume
 
     for document in splitted_documents:
         db.documents.insert_one({
-            "page_content": document["page_content"],
+            "page_content": document.page_content,
             "metadata": {
                 "file_id": file_id,
-                "page": document["metadata"]["page"]
+                "page": document.metadata["page"]
             },
             "project_id": project_id
         })
@@ -33,6 +33,6 @@ def documents_splitter(documents: List[Document]) -> List[Document]:
         chunk_size=2000,
         chunk_overlap=200
     )
-    splitted_documents = text_splitter.create_documents(documents)
-
+    splitted_documents = text_splitter.split_documents(documents)
+    
     return splitted_documents
