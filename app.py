@@ -102,7 +102,7 @@ def boot():
                         for i, ref in enumerate(tools[0].artifact):
                             if (pre_index := f"[{i+1}]") in response:
                                 new_index = f"[{index}]"
-                                response.replace(pre_index, new_index)
+                                response = response.replace(pre_index, new_index)
                                 file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
                                 refs.append((index, file["name"], ref.metadata["page"]))
                                 index += 1
