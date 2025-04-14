@@ -7,20 +7,20 @@ from utils.database import db
 
 def documents_Context():
     if context := st.session_state.context:
-        st.subheader("📚 Context of Documents")
+        st.subheader("📚 زمینه اسناد")
         st.markdown(f"<div style='height:300px; overflow:auto;'>{context}</div>", unsafe_allow_html=True)
 
 
 def documents_table():
-    st.subheader("📚 Processed Documents")
+    st.subheader("📚 اسناد پردازش شده")
     documents = list(db.files.find({"project_id": st.session_state.project_id}))
     
     if not documents:
-        st.info("No documents have been processed for this project yet.")
+        st.info("هیچ سندی برای این پروژه پردازش نشده است.")
     else:
         data = {
-            "Document Name": [doc["name"] for doc in documents],
-            "Size (KB)": [int(doc["size"] / 1024) for doc in documents]
+            "نام فایل": [doc["name"] for doc in documents],
+            "حجم فایل (KB)": [int(doc["size"] / 1024) for doc in documents]
         }
         
         df = pd.DataFrame(data)

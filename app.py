@@ -46,7 +46,7 @@ def boot():
     else:
         graph = compile_graph(st.session_state.project_id)
 
-        files_tab, chat_tab = st.tabs(["Files", "Chat"])
+        files_tab, chat_tab = st.tabs(["فایل", "چت"])
 
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
 
