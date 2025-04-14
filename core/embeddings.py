@@ -19,9 +19,6 @@ def initialize_embeddings():
 
 
 def initialize_vector_store(collection_name: str = None):
-
-    if collection_name is None:
-        collection_name = st.session_state.project_id
     
     embeddings = initialize_embeddings()
 
