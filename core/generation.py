@@ -16,7 +16,7 @@ os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
 llm = init_chat_model("gpt-4o", model_provider="openai")
 
 
-def graph(project_id: str):
+def compile_graph(project_id: str):
     """Generate a graph for the chatbot."""
 
     graph_builder = StateGraph(MessagesState)

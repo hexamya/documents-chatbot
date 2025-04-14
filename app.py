@@ -8,7 +8,7 @@ from components.documents_processing import process_documents
 from components.authentication import authentication_form
 from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
 from components.documents_information import documents_Context, documents_table
-from core.generation import graph
+from core.generation import compile_graph
 from utils.database import db
 
 
@@ -28,7 +28,7 @@ def boot():
         authentication_form()
 
     else:
-        graph = graph(st.session_state.project_id)
+        graph = compile_graph(st.session_state.project_id)
 
         files_tab, chat_tab = st.tabs(["Files", "Chat"])
 
