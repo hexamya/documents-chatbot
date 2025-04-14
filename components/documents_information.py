@@ -13,7 +13,7 @@ def documents_Context():
 
 def documents_table():
     st.subheader("📚 Processed Documents")
-    documents = list(db.documents.find({"project_id": st.session_state.project_id}))
+    documents = list(db.files.find({"project_id": st.session_state.project_id}))
     
     if not documents:
         st.info("No documents have been processed for this project yet.")
