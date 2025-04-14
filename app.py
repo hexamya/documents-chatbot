@@ -13,7 +13,7 @@ from core.generation import compile_graph
 from utils.database import db
 
 
-st.set_page_config(page_title="دستیار چت با فایل", page_icon="")
+st.set_page_config(page_title="دستیار چت با فایل", page_icon="📚")
 st.title("دستیار چت با فایل")
 
 
