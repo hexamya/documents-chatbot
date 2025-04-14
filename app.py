@@ -7,7 +7,7 @@ from components.documents_processing import process_documents
 from components.authentication import authentication_form
 from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
 from components.documents_information import documents_Context, documents_table
-from core.generation import query_llm
+from core.generation import graph
 from utils.database import db
 
 
@@ -24,7 +24,7 @@ def sources(refs, refs_chunks):
 
 def boot():
     if "logged_in" not in st.session_state:
-        
+
         authentication_form()
 
     else:
@@ -102,8 +102,7 @@ def boot():
 
                 if "retriever" not in st.session_state:
                     st.error("No knowledge base.")
-                else:
-                    response = query_llm(st.session_state.retriever, query, st.session_state.messages, st.session_state.context)
+                    
                     save_message(query, response)
                     st.chat_message("ai").write(response)
 

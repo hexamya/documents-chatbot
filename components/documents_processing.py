@@ -2,7 +2,7 @@ import tempfile
 import streamlit as st
 from core.embeddings import index_new_documents, initialize_vector_store
 from core.loaders import load_documents
-from core.generation import query_llm
+from core.generation import graph
 from utils.database import db
 
 
@@ -36,11 +36,11 @@ def process_documents():
 
             index_new_documents(st.session_state.project_id)
         
-        if updated:
-            st.session_state.context = query_llm(st.session_state.project_id, "Summarize the documents.")
-            db.projects.update_one(
-                {"project_id": st.session_state.project_id},
-                {"$set": {"context": st.session_state.context}}
-            )
+        # if updated:
+        #     st.session_state.context = query_llm(st.session_state.project_id, "Summarize the documents.")
+        #     db.projects.update_one(
+        #         {"project_id": st.session_state.project_id},
+        #         {"$set": {"context": st.session_state.context}}
+        #     )
 
-            st.rerun()
+        #     st.rerun()
