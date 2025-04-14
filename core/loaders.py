@@ -33,6 +33,6 @@ def documents_splitter(documents: List[Document]) -> List[Document]:
         chunk_size=2000,
         chunk_overlap=200
     )
-    splitted_documents = text_splitter.split_documents(documents)
+    splitted_documents = text_splitter.create_documents(documents)
 
     return splitted_documents
