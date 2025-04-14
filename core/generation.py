@@ -9,7 +9,7 @@ from langchain.chains import create_citation_fuzzy_match_runnable
 from core.embeddings import initialize_vector_store, initialize_embeddings
 
 import logging
-import st
+import streamlit as st
 
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
