@@ -97,14 +97,6 @@ def boot():
 
                 st.session_state.messages.append((query, response, refs, refs_chunks))
 
-            if query := st.chat_input():
-                st.chat_message("human").write(query)
-
-                if "retriever" not in st.session_state:
-                    st.error("No knowledge base.")
-                    
-                    save_message(query, response)
-                    st.chat_message("ai").write(response)
 
 if __name__ == '__main__':
     boot()
