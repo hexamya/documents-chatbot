@@ -2,7 +2,6 @@ import tempfile
 import streamlit as st
 from core.embeddings import index_new_documents, initialize_vector_store
 from core.loaders import load_documents
-from core.generation import graph
 from utils.database import db
 
 
