@@ -35,7 +35,7 @@ st.markdown("""
 def sources(refs):
     with st.expander("منابع"):
         for i, ref in enumerate(refs):             
-            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[1].replace(".pdf", "")}</b> صفحات {"، ".join(map(str, refs[ref]))}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[1].replace(".pdf", "")}</b> صفحات {min(refs[ref])} تا {max(refs[ref])}</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
