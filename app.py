@@ -34,7 +34,7 @@ st.markdown("""
 def sources(refs):
     with st.expander("منابع"):
         for ref in refs:             
-            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {" | " + ref[1].replace(".pdf", "")}</b> صفحه {ref[2]}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {" | " + ref[1].replace(".pdf", "")}</b> صفحه {ref[2]+1}</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
