@@ -26,6 +26,7 @@ def compile_graph(project_id: str):
     def retrieve(query: str):
         """Retrieve information related to a query."""
         
+        logging.error(f"Retrieving information for query: {query}")
         vector_store = initialize_vector_store(project_id)
         embeddings = initialize_embeddings()
         embedding = embeddings.embed_query(query)
