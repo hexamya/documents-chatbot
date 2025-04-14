@@ -57,63 +57,59 @@ def boot():
             else:
                 current_chat = create_new_chat()
 
-        with files_tab:
+        documents_Context()
+        documents_table()
+        
+        st.session_state.source_files = st.file_uploader(label="بارگزاری فایل", type="pdf", accept_multiple_files=True)
+        st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
 
-            documents_Context()
-            documents_table()
-            
-            st.session_state.source_files = st.file_uploader(label="بارگزاری فایل", type="pdf", accept_multiple_files=True)
-            st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
+        manage_chats()
 
-        with chat_tab:
+        st.subheader(f"💬 {current_chat['name']}")
 
-            manage_chats()
+        for message in st.session_state.messages:
+            st.chat_message('human').write(message[0])
+            st.chat_message('ai').write(message[1])
 
-            st.subheader(f"💬 {current_chat['name']}")
+            if refs := message[2]:
+                sources(refs)
+        
+        if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
+            st.chat_message("human").write(query)
 
+            messages = []
             for message in st.session_state.messages:
-                st.chat_message('human').write(message[0])
-                st.chat_message('ai').write(message[1])
+                messages.append({"role": "user", "content": message[0]})
+                messages.append({"role": "assistant", "content": message[1]})
 
-                if refs := message[2]:
-                    sources(refs)
-            
-            if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
-                st.chat_message("human").write(query)
+            messages.append({"role": "user", "content": query})
 
-                messages = []
-                for message in st.session_state.messages:
-                    messages.append({"role": "user", "content": message[0]})
-                    messages.append({"role": "assistant", "content": message[1]})
+            response_steps = []
+            for step in graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
+                response_steps.append(step)
 
-                messages.append({"role": "user", "content": query})
+            refs = []
+            if len(response_steps) == 3:
+                response = response_steps[2]["generate"]["messages"][0].content
+                tools = response_steps[1]["tools"]["messages"]
+                logging.error(response_steps)
+                if tools:
+                    index = 1
+                    for i, ref in enumerate(tools[0].artifact):
+                        if (pre_index := f"[{i+1}]") in response:
+                            new_index = f"[{index}]"
+                            response = response.replace(pre_index, new_index)
+                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                            refs.append((index, file["name"], ref.metadata["page"]))
+                            index += 1
+            else:
+                response = response_steps[0]["query_or_respond"]["messages"][0].content
 
-                response_steps = []
-                for step in graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
-                    response_steps.append(step)
+            st.chat_message("ai").write(response)
+            if refs:
+                sources(refs)
 
-                refs = []
-                if len(response_steps) == 3:
-                    response = response_steps[2]["generate"]["messages"][0].content
-                    tools = response_steps[1]["tools"]["messages"]
-                    logging.error(response_steps)
-                    if tools:
-                        index = 1
-                        for i, ref in enumerate(tools[0].artifact):
-                            if (pre_index := f"[{i+1}]") in response:
-                                new_index = f"[{index}]"
-                                response = response.replace(pre_index, new_index)
-                                file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                                refs.append((index, file["name"], ref.metadata["page"]))
-                                index += 1
-                else:
-                    response = response_steps[0]["query_or_respond"]["messages"][0].content
-
-                st.chat_message("ai").write(response)
-                if refs:
-                    sources(refs)
-
-                save_message(query, response, refs)
+            save_message(query, response, refs)
 
 if __name__ == '__main__':
     boot()
