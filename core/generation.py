@@ -15,7 +15,6 @@ import logging
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
 llm = init_chat_model("gpt-4o", model_provider="openai")
-project_id = st.session_state.project_id
 
 graph_builder = StateGraph(MessagesState)
 
@@ -23,7 +22,12 @@ graph_builder = StateGraph(MessagesState)
 @tool(response_format="content_and_artifact")
 def retrieve(query: str):
     """Retrieve information related to a query."""
-    logging.error(f"Project ID: {project_id}")
+    
+    if 'project_id' in st.session_state:
+        project_id = st.session_state.project_id 
+    else:
+        raise ValueError("Project ID not found in session state.")
+    
     vector_store = initialize_vector_store(project_id)
     embeddings = initialize_embeddings()
     embedding = embeddings.embed_query(query)
