@@ -25,11 +25,9 @@ def sources(refs, refs_chunks):
 
 def boot():
     if "logged_in" not in st.session_state:
-
         authentication_form()
 
     else:
-
         files_tab, chat_tab = st.tabs(["Files", "Chat"])
 
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
@@ -76,20 +74,20 @@ def boot():
                 response_steps = []
                 for step in graph.stream({"messages": messages}, stream_mode="updates"):
                     response_steps.append(step)
-                    
+
                 refs = []
                 refs_chunks = []
                 if len(response_steps) == 3:
                     response = response_steps[2]["generate"]["messages"][0].content
-                    logging.error(response)
                     tools = response_steps[1]["tools"]["messages"]
-                    if tools:
-                        for ref in tools[0].artifact:
-                            if (ref_metadata := (ref.metadata["header"], ref.metadata["source"])) not in refs:
-                                refs.append(ref_metadata)
-                                refs_chunks.append(ref.page_content)
-                            else:
-                                refs_chunks[refs.index(ref_metadata)] += ref.page_content
+                    logging.error(response_steps)
+                    # if tools:
+                    #     for ref in tools[0].artifact:
+                    #         if (ref_metadata := (ref.metadata["header"], ref.metadata["source"])) not in refs:
+                    #             refs.append(ref_metadata)
+                    #             refs_chunks.append(ref.page_content)
+                    #         else:
+                    #             refs_chunks[refs.index(ref_metadata)] += ref.page_content
                 else:
                     response = response_steps[0]["query_or_respond"]["messages"][0].content
 
