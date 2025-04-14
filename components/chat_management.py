@@ -9,9 +9,8 @@ def manage_chats():
         st.subheader("💬 چت‌های پیشین", divider='rainbow')
         
         if st.button(
-            label="چت جدید", 
+            label="+ چت جدید", 
             type="primary", 
-            icon="➕", 
             use_container_width=True
         ):
             create_new_chat()
@@ -28,11 +27,10 @@ def manage_chats():
             for chat in chats:                
                 chat_name = chat["name"]
                 is_current = st.session_state.get("current_chat_id") == chat["chat_id"]
-                chat_icon = "✅" if is_current else "▶️"
+                chat_icon = " ✅" if is_current else " ▶️"
 
                 if st.button(
-                    label=chat_name, 
-                    icon=chat_icon, 
+                    label=chat_icon + chat_name, 
                     key=f"select_{chat['chat_id']}", 
                     type="secondary", 
                     use_container_width=True
@@ -42,7 +40,7 @@ def manage_chats():
 
 def create_new_chat():
     chat_id = str(uuid.uuid4())
-    chat_name = f"Chat {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    chat_name = f"چت {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     
     chat = {
         "chat_id": chat_id,

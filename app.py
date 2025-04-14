@@ -24,9 +24,9 @@ st.markdown("""
         direction: rtl;
         text-align: right;
     }
-    stFileUploaderDropzone {
-        text-align: left;
-        direction: ltr;
+    stFileUploader, stTextInputRootElement {
+        text-align: left!important;
+        direction: ltr!important;
     }
 </style>     
 """, unsafe_allow_html=True)
