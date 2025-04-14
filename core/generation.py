@@ -22,7 +22,9 @@ graph_builder = StateGraph(MessagesState)
 @tool(response_format="content_and_artifact")
 def retrieve(query: str):
     """Retrieve information related to a query."""
-    vector_store = initialize_vector_store(st.session_state.project_id)
+    project_id = st.session_state.project_id
+    logging.error(f"Project ID: {project_id}")
+    vector_store = initialize_vector_store(project_id)
     embeddings = initialize_embeddings()
     embedding = embeddings.embed_query(query)
 
@@ -59,7 +61,7 @@ def retrieve(query: str):
     serialized = "\n\n".join(lines)
 
     logging.error(f"Retrieved {len(final_retrieved_docs)} documents")
-    
+
     return serialized, final_retrieved_docs
 
 
