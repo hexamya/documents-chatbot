@@ -43,4 +43,3 @@ def process_documents():
         #     )
 
     st.session_state.source_files = []
-    st.rerun()
