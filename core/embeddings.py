@@ -1,57 +1,43 @@
-from pathlib import Path
-from typing import List
-
-from langchain_community.document_loaders import DirectoryLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings
-from langchain_community.vectorstores import Chroma
-from langchain_community.embeddings.openai import OpenAIEmbeddings
-from langchain.schema import Document
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
 
 from utils.config import OPENAI_API_KEY
+from utils.database import db
 
 
-def embeddings_on_vectordb(texts: List[Document], persist_directory: Path) -> Chroma:
-    vectordb = Chroma.from_documents(
-        texts,
-        embedding=OpenAIEmbeddings(
-            model="text-embedding-3-large",
-            openai_api_key=OPENAI_API_KEY
-        ),
-        persist_directory=persist_directory.as_posix()
+def initialize_embeddings():
+
+    embeddings = OpenAIEmbeddings(
+        model="text-embedding-3-large",
+        api_key=OPENAI_API_KEY
     )
-    vectordb.persist()
 
-    return vectordb
+    return embeddings
 
 
-def load_vectordb(persist_directory: Path) -> Chroma:
-    vectordb = Chroma(
-        embedding_function=OpenAIEmbeddings(
-            model="text-embedding-3-large",
-            openai_api_key=OPENAI_API_KEY
-        ),
-        persist_directory=persist_directory.as_posix()
+def initialize_vector_store(collection_name: str):
+
+    embeddings = initialize_embeddings()
+
+    vector_store = Chroma(
+        collection_name=collection_name,
+        embedding_function=embeddings,
+        persist_directory="./data/vectorstore",
     )
-    vectordb.persist()
 
-    return vectordb
-
-
-def load_documents(directory: Path) -> List[Document]:
-    loader = DirectoryLoader(
-        path=directory.as_posix(),
-        glob='**/*.pdf'
-    )
-    documents = loader.load()
-    return documents
+    return vector_store
 
 
-def split_documents(documents: List[Document]) -> List[Document]:
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=2000,
-        chunk_overlap=200
-    )
-    texts = text_splitter.split_documents(documents)
+def index_new_documents(collection_name: str) -> None:
 
-    return texts
+    vector_store = initialize_vector_store(collection_name)
+
+    documents = list(db.documents.find({"project_id": collection_name, "stored": {"$exists": False}}))
+
+    docs = list(map(lambda doc: Document(page_content=doc["page_content"], metadata=doc["metadata"], id=doc["_id"].binary.hex()), documents))
+    ids = list(map(lambda doc: doc["_id"].binary.hex(), documents))
+
+    vector_store.add_documents(documents=docs, ids=ids)
+
+    db.documents.update_many({"_id": {"$in": list(map(lambda doc: doc["_id"], documents))}}, {"$set": {"stored": True}})

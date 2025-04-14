@@ -7,4 +7,4 @@ MONGODB_URI = os.getenv("MONGODB_URI")
 
 
 client = pymongo.MongoClient(MONGODB_URI)
-db = client.rag
+db = client.chatbot_rag

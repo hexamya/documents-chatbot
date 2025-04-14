@@ -1,50 +1,43 @@
 import tempfile
 import streamlit as st
-from core.embeddings import embeddings_on_vectordb, load_documents, split_documents
+from core.embeddings import index_new_documents, initialize_vector_store
+from core.loaders import load_documents
 from core.generation import query_llm
-from core.retrieval import retriever
 from utils.database import db
 
 
 def process_documents():
-    if not st.session_state.source_docs:
+    if not st.session_state.source_files:
         st.warning(f"Please upload the documents.")
     else:
         updated = False
-        for source_doc in st.session_state.source_docs:
-            source_doc_info = {
-                "name": source_doc.name,
-                "size": source_doc.size,
+        for source_file in st.session_state.source_files:
+            source_file_info = {
+                "name": source_file.name,
+                "size": source_file.size,
                 "project_id": st.session_state.project_id
             }
-            exists_source_doc = db.documents.find_one(source_doc_info)
+            exists_source_file = db.files.find_one(source_file_info)
             
-            if exists_source_doc:
-                continue
+            if exists_source_file:
+                file_id = exists_source_file["_id"].binary.hex()
             else:
-                db.documents.insert_one(source_doc_info)
+                result = db.files.insert_one(source_file_info)
+                file_id = result.inserted_id.binary.hex()
                 updated = True
 
             with tempfile.NamedTemporaryFile(
-                delete=False,
-                dir=st.session_state.project_tmp_dir.as_posix(),
+                delete=True,
+                dir="./data/tmpfiles",
                 suffix='.pdf'
             ) as tmp_file:
-                tmp_file.write(source_doc.read())
-            
-            documents = load_documents(st.session_state.project_tmp_dir)
-            
-            for _file in st.session_state.project_tmp_dir.iterdir():
-                temp_file = st.session_state.project_tmp_dir.joinpath(_file)
-                temp_file.unlink()
-            
-            texts = split_documents(documents)
+                tmp_file.write(source_file.read())
+                load_documents(st.session_state.project_id, tmp_file.name, file_id)
 
-            vectordb = embeddings_on_vectordb(texts, st.session_state.project_vector_store_dir)
-            st.session_state.retriever = retriever(vectordb)
+            index_new_documents(st.session_state.project_id)
         
         if updated:
-            st.session_state.context = query_llm(st.session_state.retriever, "Summarize the documents.")
+            st.session_state.context = query_llm(st.session_state.project_id, "Summarize the documents.")
             db.projects.update_one(
                 {"project_id": st.session_state.project_id},
                 {"$set": {"context": st.session_state.context}}

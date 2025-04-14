@@ -15,10 +15,22 @@ st.set_page_config(page_title="Your Documents ChatBot")
 st.title("Your Documents ChatBot")
 
 
+def sources(refs, refs_chunks):
+    with st.expander("منابع"):
+        for i, ref in enumerate(refs):             
+            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {ref[0]}</b> {" | " + ref[1].replace(".docx", "")}</p>'.replace("\n", " ")
+            st.markdown(ref_text, unsafe_allow_html=True)
+
+
 def boot():
     if "logged_in" not in st.session_state:
+        
         authentication_form()
+
     else:
+
+        files_tab, chat_tab = st.tabs(["Files", "Chat"])
+
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
 
         if not current_chat:
@@ -28,32 +40,72 @@ def boot():
                 load_chat(current_chat["chat_id"])
             else:
                 current_chat = create_new_chat()
-                
-        documents_Context()
 
-        documents_table()
+        with files_tab:
 
-        manage_chats()
-        # st.session_state.web_search = st.toggle('Use Web Search')
-        
-        st.session_state.source_docs = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
-        st.button("Submit Documents", on_click=process_documents)
-
-        st.subheader(f"💬 {current_chat['name']}")
-        
-        for message in st.session_state.messages:
-            st.chat_message('human').write(message[0])
-            st.chat_message('ai').write(message[1])
+            documents_Context()
+            documents_table()
             
-        if query := st.chat_input():
-            st.chat_message("human").write(query)
+            st.session_state.source_files = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
+            st.button("Submit Documents", on_click=process_documents)
 
-            if "retriever" not in st.session_state:
-                st.error("No knowledge base.")
-            else:
-                response = query_llm(st.session_state.retriever, query, st.session_state.messages, st.session_state.context)
-                save_message(query, response)
+        with chat_tab:
+
+            manage_chats()
+
+            st.subheader(f"💬 {current_chat['name']}")
+
+            for message in st.session_state.messages:
+                st.chat_message('human').write(message[0])
+                st.chat_message('ai').write(message[1])
+
+                if refs := message[2]:
+                    sources(refs, message[3])
+            
+            if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
+                st.chat_message("human").write(query)
+
+                messages = []
+                for message in st.session_state.messages:
+                    messages.append({"role": "user", "content": message[0]})
+                    messages.append({"role": "assistant", "content": message[1]})
+
+                messages.append({"role": "user", "content": query})
+
+                response_steps = []
+                for step in graph.stream({"messages": messages}, stream_mode="updates"):
+                    response_steps.append(step)
+                    
+                refs = []
+                refs_chunks = []
+                if len(response_steps) == 3:
+                    response = response_steps[2]["generate"]["messages"][0].content
+                    tools = response_steps[1]["tools"]["messages"]
+                    if tools:
+                        for ref in tools[0].artifact:
+                            if (ref_metadata := (ref.metadata["header"], ref.metadata["source"])) not in refs:
+                                refs.append(ref_metadata)
+                                refs_chunks.append(ref.page_content)
+                            else:
+                                refs_chunks[refs.index(ref_metadata)] += ref.page_content
+                else:
+                    response = response_steps[0]["query_or_respond"]["messages"][0].content
+
                 st.chat_message("ai").write(response)
+                if refs:
+                    sources(refs, refs_chunks)
+
+                st.session_state.messages.append((query, response, refs, refs_chunks))
+
+            if query := st.chat_input():
+                st.chat_message("human").write(query)
+
+                if "retriever" not in st.session_state:
+                    st.error("No knowledge base.")
+                else:
+                    response = query_llm(st.session_state.retriever, query, st.session_state.messages, st.session_state.context)
+                    save_message(query, response)
+                    st.chat_message("ai").write(response)
 
 if __name__ == '__main__':
     boot()

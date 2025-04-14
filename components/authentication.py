@@ -38,10 +38,6 @@ def authentication_form():
             st.session_state.password = user["password"]
             st.session_state.context = user.get("context")
             st.session_state.logged_in = True
-            st.session_state.project_vector_store_dir = LOCAL_VECTOR_STORE_DIR.joinpath(st.session_state.project_id)
-            st.session_state.project_vector_store_dir.mkdir(parents=True, exist_ok=True)
-            st.session_state.project_tmp_dir = TMP_DIR.joinpath(st.session_state.project_id)
-            st.session_state.project_tmp_dir.mkdir(parents=True, exist_ok=True)
 
             st.success("Logged in successfully")
             st.rerun()
