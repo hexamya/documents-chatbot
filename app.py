@@ -101,7 +101,7 @@ def boot():
                     if tools:
                         for ref in tools[0].artifact:
                             file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            if (ref_metadata := (ref.metadata["file_id"], file["name"])) not in refs:
+                            if (ref_metadata := file["name"]) not in refs:
                                 refs[ref_metadata] = [ref.metadata["page"]]
                             else:
                                 refs[ref_metadata].append(ref.metadata["page"])
