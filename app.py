@@ -20,13 +20,10 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    body {
+    body, * {
         direction: rtl;
     }
-    .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput {
-        text-align: right;
-    }
-    div[data-testid="stChatMessageContent"] {
+    *, div[data-testid="stChatMessageContent"], .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput {
         text-align: right;
     }
 </style>     
