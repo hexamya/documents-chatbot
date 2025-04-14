@@ -35,7 +35,7 @@ st.markdown("""
 def sources(refs):
     with st.expander("منابع"):
         for i, ref in enumerate(refs):             
-            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[1].replace(".pdf", "")}</b> صفحات {min(refs[ref])} تا {max(refs[ref])}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[0].replace(".pdf", "")}</b> صفحه {ref[1]})</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
@@ -93,7 +93,7 @@ def boot():
                 for step in graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
                     response_steps.append(step)
 
-                refs = {}
+                refs = []
                 if len(response_steps) == 3:
                     response = response_steps[2]["generate"]["messages"][0].content
                     tools = response_steps[1]["tools"]["messages"]
@@ -101,10 +101,7 @@ def boot():
                     if tools:
                         for ref in tools[0].artifact:
                             file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            if (ref_metadata := file["name"]) not in refs:
-                                refs[ref_metadata] = [ref.metadata["page"]]
-                            else:
-                                refs[ref_metadata].append(ref.metadata["page"])
+                            refs.append((file["name"], ref.metadata["page"]))
                 else:
                     response = response_steps[0]["query_or_respond"]["messages"][0].content
 

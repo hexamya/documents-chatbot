@@ -37,8 +37,8 @@ def compile_graph(project_id: str):
             ids = vector_store.get(where={"file_id": doc.metadata["file_id"]})["ids"]
 
             current_pos = ids.index(doc.id)
-            start_idx = max(0, current_pos - 5)
-            end_idx = min(len(ids), current_pos + 5)
+            start_idx = max(0, current_pos - 1)
+            end_idx = min(len(ids), current_pos + 1)
 
             context_ids = ids[start_idx:end_idx]
 
@@ -47,24 +47,18 @@ def compile_graph(project_id: str):
                 if new_doc not in final_retrieved_docs:
                     final_retrieved_docs.append(new_doc)
 
-        sources = {}
-        for doc in final_retrieved_docs:
-            source = str(doc.metadata)
-            if source not in sources:
-                sources[source] = []
-            sources[source].append(doc.page_content)
+        sorted_retrieved_docs = sorted(final_retrieved_docs, key=lambda x: (x.metadata["file_id"], x.metadata["page"]))
 
         lines = []
-        for source_id, (source, contents) in enumerate(sources.items()):
-            lines.append(f"Source ID: {source_id+1}")
-            for content in contents:
-                lines.append(f"Article Snippet: {content}")
+        for i, doc in enumerate(sorted_retrieved_docs):
+            lines.append(f"Source ID: {i+1}")
+            lines.append(f"Article Snippet: {doc.page_content}")
 
         serialized = "\n\n".join(lines)
 
         logging.error(f"Retrieved {len(final_retrieved_docs)} documents")
 
-        return serialized, final_retrieved_docs
+        return serialized, sorted_retrieved_docs
 
 
     def query_or_respond(state: MessagesState):
