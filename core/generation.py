@@ -58,6 +58,8 @@ def retrieve(query: str):
 
     serialized = "\n\n".join(lines)
 
+    logging.error(f"Retrieved {len(final_retrieved_docs)} documents")
+    
     return serialized, final_retrieved_docs
 
 
