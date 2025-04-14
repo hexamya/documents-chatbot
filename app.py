@@ -20,11 +20,13 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    body, * {
+    * {
         direction: rtl;
-    }
-    *, div[data-testid="stChatMessageContent"], .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput {
         text-align: right;
+    }
+    stFileUploaderDropzone {
+        text-align: left;
+        direction: ltr;
     }
 </style>     
 """, unsafe_allow_html=True)
@@ -61,8 +63,8 @@ def boot():
             documents_Context()
             documents_table()
             
-            st.session_state.source_files = st.file_uploader(label="Upload Documents", type="pdf", accept_multiple_files=True)
-            st.button("Submit Documents", on_click=process_documents)
+            st.session_state.source_files = st.file_uploader(label="بارگزاری فایل", type="pdf", accept_multiple_files=True)
+            st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
 
         with chat_tab:
 

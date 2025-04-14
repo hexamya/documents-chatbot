@@ -42,4 +42,5 @@ def process_documents():
         #         {"$set": {"context": st.session_state.context}}
         #     )
 
-        #     st.rerun()
+    st.session_state.source_files = []
+    st.rerun()
