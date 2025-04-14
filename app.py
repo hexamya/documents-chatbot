@@ -76,7 +76,7 @@ def boot():
                 st.chat_message('ai').write(message[1])
 
                 if refs := message[2]:
-                    sources(refs, message[3])
+                    sources(refs)
             
             if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
                 st.chat_message("human").write(query)
