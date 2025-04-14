@@ -33,8 +33,8 @@ st.markdown("""
 
 def sources(refs):
     with st.expander("منابع"):
-        for i, ref in enumerate(refs):             
-            ref_text = f'<p style="font-size: 12px;"><b>[{i+1}] {" | " + ref[0].replace(".pdf", "")}</b> صفحه {ref[1]})</p>'.replace("\n", " ")
+        for ref in refs:             
+            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {" | " + ref[1].replace(".pdf", "")}</b> صفحه {ref[2]}</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
@@ -98,9 +98,14 @@ def boot():
                     tools = response_steps[1]["tools"]["messages"]
                     logging.error(response_steps)
                     if tools:
-                        for ref in tools[0].artifact:
-                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((file["name"], ref.metadata["page"]))
+                        index = 1
+                        for i, ref in enumerate(tools[0].artifact):
+                            if (pre_index := f"[{i+1}]") in response:
+                                new_index = f"[{index}]"
+                                response.replace(pre_index, new_index)
+                                file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                                refs.append((index, file["name"], ref.metadata["page"]))
+                                index += 1
                 else:
                     response = response_steps[0]["query_or_respond"]["messages"][0].content
 
