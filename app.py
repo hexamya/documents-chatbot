@@ -20,7 +20,7 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    .stHeading, .stTabs, .stButton, .stElementContainer, .stTable, .stSidebar, .stAppViewContainer, .stApp, .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput, div[data-testid="stMarkdownContainer"], div[data-testid="stMarkdownContainer"] {
+    .stHeading, .stTabs, .stButton, .stElementContainer, .stTable, .stSidebar, .stAppViewContainer, .stApp, .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput, div[data-testid="stMarkdownContainer"], div[data-testid="stMarkdownContainer"], div[data-testid="stTextInputRootElement"] {
         direction: rtl;
         text-align: right;
     }
