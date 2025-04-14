@@ -86,11 +86,12 @@ def compile_graph(project_id: str):
         docs_content = "\n\n".join(doc.content for doc in tool_messages)
 
         system_message_content = (
-            "Use the retrieved context from the provided texts to answer questions accurately. "
+            "Use the retrieved context from the provided texts to answer questions thoroughly and comprehensively. "
             "Explicitly cite the sources that support your answer in the format [1], [2], etc., "
             "using only the 'Source ID' number in square brackets. If the answer is not found in the "
-            "documents, state that you don't know. Keep responses concise, detailed, comprehensive with "
-            "complete explanations.\n\n"
+            "documents, state that you don't know. Provide detailed, in-depth responses with complete explanations. "
+            "Elaborate on key concepts, include relevant details from the sources, and ensure your answers are "
+            "informative and helpful. Do not summarize or abbreviate information unnecessarily.\n\n"
             f"{docs_content}"
         )
         conversation_messages = [
