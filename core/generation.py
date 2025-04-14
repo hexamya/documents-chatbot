@@ -1,5 +1,4 @@
 import os
-import streamlit as st
 
 from utils.config import OPENAI_API_KEY
 from langchain.chat_models import init_chat_model
@@ -23,12 +22,7 @@ graph_builder = StateGraph(MessagesState)
 def retrieve(query: str):
     """Retrieve information related to a query."""
     
-    if 'project_id' in st.session_state:
-        project_id = st.session_state.project_id 
-    else:
-        raise ValueError("Project ID not found in session state.")
-    
-    vector_store = initialize_vector_store(project_id)
+    vector_store = initialize_vector_store()
     embeddings = initialize_embeddings()
     embedding = embeddings.embed_query(query)
 

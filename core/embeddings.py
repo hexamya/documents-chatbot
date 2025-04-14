@@ -1,3 +1,5 @@
+import streamlit as st
+
 from langchain_openai import OpenAIEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -16,8 +18,11 @@ def initialize_embeddings():
     return embeddings
 
 
-def initialize_vector_store(collection_name: str):
+def initialize_vector_store(collection_name: str = None):
 
+    if collection_name is None:
+        collection_name = st.session_state.project_id
+    
     embeddings = initialize_embeddings()
 
     vector_store = Chroma(
