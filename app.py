@@ -1,6 +1,7 @@
 import uuid
 import pandas as pd
 import streamlit as st
+import logging
 
 from datetime import datetime
 from components.documents_processing import process_documents
@@ -80,6 +81,7 @@ def boot():
                 refs_chunks = []
                 if len(response_steps) == 3:
                     response = response_steps[2]["generate"]["messages"][0].content
+                    logging.error(response)
                     tools = response_steps[1]["tools"]["messages"]
                     if tools:
                         for ref in tools[0].artifact:
