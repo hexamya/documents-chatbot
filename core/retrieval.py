@@ -15,6 +15,7 @@ embeddings = OpenAIEmbeddings(
     api_key=OPENAI_API_KEY
 )
 
+
 docstore = MongoDBStore(
     connection_string=MONGODB_URI,
     db_name=MONGODB_NAME,
