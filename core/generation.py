@@ -45,14 +45,21 @@ def compile_graph(project_id: str):
 
         compressed_docs = compression_retriever.invoke(query)
 
+        final_docs = {}
+        for doc in compressed_docs:
+            if (metadata_str := str(doc.metadata)) not in final_docs:
+                final_docs[metadata_str] = doc
+            else:
+                final_docs[metadata_str].page_content += "\n\n" + doc.page_content
+        
         lines = []
-        for i, doc in enumerate(compressed_docs):
+        for i, doc in enumerate(final_docs):
             lines.append(f"Source ID: {i+1}")
             lines.append(f"Article Snippet: {doc.page_content}") # Content is now compressed
 
         serialized = "\n\n".join(lines)
 
-        return serialized, compressed_docs
+        return serialized, final_docs
 
     def query_or_respond(state: MessagesState):
         """Generate tool call for retrieval or respond."""

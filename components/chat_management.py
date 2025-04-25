@@ -61,19 +61,19 @@ def load_chat(chat_id):
     st.session_state.current_chat_id = chat_id
     st.session_state.messages = []
     
-    chat_messages = db.chat_messages.find({
+    messages = db.messages.find({
         "project_id": st.session_state.project_id,
         "chat_id": chat_id
     }).sort("timestamp", 1)
     
-    for msg in chat_messages:
+    for msg in messages:
         st.session_state.messages.append((msg["user_message"], msg["ai_message"], msg["refrences"]))
     
     st.rerun()
 
 
 def save_message(user_message, ai_message, refrences):
-    db.chat_messages.insert_one({
+    db.messages.insert_one({
         "project_id": st.session_state.project_id,
         "chat_id": st.session_state.current_chat_id,
         "user_message": user_message,
