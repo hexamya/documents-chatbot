@@ -100,7 +100,7 @@ def boot():
                             new_index = f"[{index}]"
                             response = response.replace(pre_index, new_index)
                             file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((index, file["name"], ref.metadata["page"]))
+                            refs.append((index, file["name"], ref.metadata["page_id"]))
                             index += 1
             else:
                 response = response_steps[0]["query_or_respond"]["messages"][0].content
