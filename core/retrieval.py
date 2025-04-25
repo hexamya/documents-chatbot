@@ -1,6 +1,6 @@
 from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
-from langchain_mongodb.cache import MongoStore
+from langchain_mongodb.cache import MongoDBCache
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.retrievers import ParentDocumentRetriever
@@ -15,7 +15,7 @@ embeddings = OpenAIEmbeddings(
     api_key=OPENAI_API_KEY
 )
 
-docstore = MongoStore(
+docstore = MongoDBCache(
     connection_string=MONGODB_URI,
     db_name=MONGODB_NAME,
     collection_name="docstore"
