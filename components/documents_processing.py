@@ -26,9 +26,7 @@ def process_documents():
 
             with tempfile.NamedTemporaryFile(delete=True, dir="./data/tmpfiles", suffix='.pdf') as tmp_file:
                 tmp_file.write(source_file.read())
-                load_and_retrieve_documents(st.session_state.project_id, tmp_file.name, file_id)
-
-            index_new_documents(st.session_state.project_id)
+                load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
         
         # if updated:
         #     st.session_state.context = query_llm(st.session_state.project_id, "Summarize the documents.")
