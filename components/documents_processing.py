@@ -1,6 +1,5 @@
 import tempfile
 import streamlit as st
-from core.retrieval import index_new_documents
 from core.retrieval import load_and_retrieve_documents
 from utils.database import db
 
