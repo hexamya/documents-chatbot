@@ -51,9 +51,10 @@ def compile_graph(project_id: str):
                 final_docs[metadata_str] = doc
             else:
                 final_docs[metadata_str].page_content += "\n\n" + doc.page_content
-        
+                
+        final_docs = final_docs.values()
         lines = []
-        for i, doc in enumerate(final_docs.values()):
+        for i, doc in enumerate(final_docs):
             lines.append(f"Source ID: {i+1}")
             lines.append(f"Article Snippet: {doc.page_content}")
 
