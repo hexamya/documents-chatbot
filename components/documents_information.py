@@ -1,7 +1,6 @@
 import pandas as pd
 import streamlit as st
 
-from core.retrieval import retriever
 from utils.database import db
 
 
