@@ -6,7 +6,7 @@ from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage
-from core.retrieval import initialize_retriever, embeddings
+from core.retrieval import initialize_retriever
 from langchain.retrievers import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain.retrievers import MultiQueryRetriever
