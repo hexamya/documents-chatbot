@@ -1,7 +1,7 @@
 import tempfile
 import streamlit as st
-from core.embeddings import index_new_documents, initialize_vector_store
-from core.loaders import load_documents
+from core.retrieval import index_new_documents
+from core.retrieval import load_and_retrieve_documents
 from utils.database import db
 
 
@@ -25,13 +25,9 @@ def process_documents():
                 file_id = result.inserted_id.binary.hex()
                 updated = True
 
-            with tempfile.NamedTemporaryFile(
-                delete=True,
-                dir="./data/tmpfiles",
-                suffix='.pdf'
-            ) as tmp_file:
+            with tempfile.NamedTemporaryFile(delete=True, dir="./data/tmpfiles", suffix='.pdf') as tmp_file:
                 tmp_file.write(source_file.read())
-                load_documents(st.session_state.project_id, tmp_file.name, file_id)
+                load_and_retrieve_documents(st.session_state.project_id, tmp_file.name, file_id)
 
             index_new_documents(st.session_state.project_id)
         

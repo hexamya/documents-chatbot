@@ -6,14 +6,15 @@ from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage
-from langchain.chains import create_citation_fuzzy_match_runnable
-from core.embeddings import initialize_vector_store, initialize_embeddings
-
+from core.retrieval import initialize_retriever, embeddings
+from langchain.retrievers import ContextualCompressionRetriever
+from langchain.retrievers.document_compressors import LLMChainExtractor
+from langchain.retrievers import MultiQueryRetriever
 import logging
 
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
-llm = init_chat_model("gpt-4o", model_provider="openai")
+llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.7, max_tokens=4096)
 
 
 def compile_graph(project_id: str):
@@ -26,48 +27,32 @@ def compile_graph(project_id: str):
     def retrieve(query: str):
         """Retrieve information related to a query."""
         
-        logging.error(f"Retrieving information for query: {query}")
-        vector_store = initialize_vector_store(project_id)
-        embeddings = initialize_embeddings()
-        embedding = embeddings.embed_query(query)
+        vectorstore_retriever = initialize_retriever(project_id)
+        vectorstore_retriever.search_kwargs = {'k': 10}
 
-        retrieved_docs = vector_store.similarity_search_by_vector(embedding, k=5)
+        zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 
-        final_retrieved_docs = []
-        for doc in retrieved_docs:
-            ids = vector_store.get(where={"file_id": doc.metadata["file_id"]})["ids"]
+        base_retriever = MultiQueryRetriever.from_llm(
+            retriever=vectorstore_retriever, llm=zero_llm
+        )
 
-            current_pos = ids.index(doc.id)
-            start_idx = max(0, current_pos - 10)
-            end_idx = min(len(ids), current_pos + 10)
+        compressor = LLMChainExtractor.from_llm(llm)
 
-            context_ids = ids[start_idx:end_idx]
+        compression_retriever = ContextualCompressionRetriever(
+            base_compressor=compressor,
+            base_retriever=base_retriever
+        )
 
-            new_docs = vector_store.get_by_ids(context_ids)
-            for new_doc in new_docs:
-                if new_doc not in final_retrieved_docs:
-                    final_retrieved_docs.append(new_doc)
-
-        continues_retrieved_docs = {}
-        for doc in final_retrieved_docs:
-            if (metadata_str := str(doc.metadata)) not in continues_retrieved_docs:
-                continues_retrieved_docs[metadata_str] = doc
-            else:
-                continues_retrieved_docs[metadata_str].page_content += "\n\n" + doc.page_content
-        
-        final_retrieved_docs = list(continues_retrieved_docs.values())
+        compressed_docs = compression_retriever.invoke(query)
 
         lines = []
-        for i, doc in enumerate(final_retrieved_docs):
+        for i, doc in enumerate(compressed_docs):
             lines.append(f"Source ID: {i+1}")
-            lines.append(f"Article Snippet: {doc.page_content}")
+            lines.append(f"Article Snippet: {doc.page_content}") # Content is now compressed
 
         serialized = "\n\n".join(lines)
 
-        logging.error(f"Retrieved {len(final_retrieved_docs)} documents")
-
-        return serialized, final_retrieved_docs
-
+        return serialized, compressed_docs
 
     def query_or_respond(state: MessagesState):
         """Generate tool call for retrieval or respond."""
@@ -100,14 +85,23 @@ def compile_graph(project_id: str):
             "documents, state that you don't know. Provide detailed, in-depth responses with complete explanations. "
             "Elaborate on key concepts, include relevant details from the sources, and ensure your answers are "
             "informative and helpful. Do not summarize or abbreviate information unnecessarily.\n\n"
+            "Format your response using Markdown with:\n"
+            "- Headings (# for main headings, ## for subheadings)\n"
+            "- **Bold** for emphasis\n"
+            "- *Italics* for definitions or special terms\n"
+            "- Bullet points and numbered lists where appropriate\n"
+            "- Code blocks with ```language syntax highlighting\n"
+            "- Tables for structured data\n\n"
             f"{docs_content}"
         )
+
         conversation_messages = [
             message
             for message in state["messages"]
             if message.type in ("human", "system")
             or (message.type == "ai" and not message.tool_calls)
         ]
+
         prompt = [SystemMessage(system_message_content)] + conversation_messages
 
         response = llm.invoke(prompt)
