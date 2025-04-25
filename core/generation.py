@@ -53,9 +53,9 @@ def compile_graph(project_id: str):
                 final_docs[metadata_str].page_content += "\n\n" + doc.page_content
         
         lines = []
-        for i, doc in enumerate(final_docs):
+        for i, doc in enumerate(final_docs.values()):
             lines.append(f"Source ID: {i+1}")
-            lines.append(f"Article Snippet: {doc.page_content}") # Content is now compressed
+            lines.append(f"Article Snippet: {doc.page_content}")
 
         serialized = "\n\n".join(lines)
 
