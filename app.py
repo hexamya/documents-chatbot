@@ -104,7 +104,7 @@ def boot():
                             index += 1
             else:
                 response = response_steps[0]["query_or_respond"]["messages"][0].content
-
+            
             st.chat_message("ai").write(response)
             if refs:
                 sources(refs)
