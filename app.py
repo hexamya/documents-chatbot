@@ -104,24 +104,24 @@ def boot():
                     for event in st.session_state.graph.stream({"messages": messages}, stream_mode="updates"):
                         events.append(event)
                         response_container.write(events)
-                        message = messages[0]
-                        langgraph = messages[1]
-                        node = langgraph.get("langgraph_node")
-                        if node == "query_or_respond" and not st.session_state.status[0]:
-                            status.write("تحلیل و پردازش سوال...")
-                            st.session_state.status[0] = True
-                        elif node == "tools" and not st.session_state.status[1]:
-                            status.write("جستجو و دریافت اسناد...")
-                            st.session_state.status[1] = True
-                        elif node == "generate" and not st.session_state.status[2]:
-                            status.write("تولید پاسخ نهایی...")
-                            st.session_state.status[2] = True
+                        # message = messages[0]
+                        # langgraph = messages[1]
+                        # node = langgraph.get("langgraph_node")
+                        # if node == "query_or_respond" and not st.session_state.status[0]:
+                        #     status.write("تحلیل و پردازش سوال...")
+                        #     st.session_state.status[0] = True
+                        # elif node == "tools" and not st.session_state.status[1]:
+                        #     status.write("جستجو و دریافت اسناد...")
+                        #     st.session_state.status[1] = True
+                        # elif node == "generate" and not st.session_state.status[2]:
+                        #     status.write("تولید پاسخ نهایی...")
+                        #     st.session_state.status[2] = True
 
-                        if node is not "tools":
-                            response += message.content
-                            response_container.write(response)
+                        # if node is not "tools":
+                        #     response += message.content
+                        #     response_container.write(response)
 
-                        artifacts = value.get("artifacts", [])
+                        # artifacts = value.get("artifacts", [])
 
                     status.update(label="پایان فرایند!", state="complete", expanded=False)
 
