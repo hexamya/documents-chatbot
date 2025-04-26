@@ -95,21 +95,22 @@ def boot():
                 refs = []
                 artifacts = []
                 status = st.status("لطفا منتظر بمانید...", expanded=True)
-
+                st.session_state.status = [False, False, False]
+    
                 with st.chat_message("ai"):
                     response_container = st.empty()
                     response = ""
                     for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                         node = langgraph.get("langgraph_node")
-                        if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
+                        if node == "query_or_respond" and not st.session_state.status[0]:
                             status.write("تحلیل و پردازش سوال...")
-                            st.session_state.status_query_or_respond = True
-                        elif node == "tools" and not st.session_state.get("status_tools", False):
+                            st.session_state.status[0] = True
+                        elif node == "tools" and not st.session_state.status[1]:
                             status.write("جستجو و دریافت اسناد...")
-                            st.session_state.status_tools = True
-                        elif node == "generate" and not st.session_state.get("status_generate", False):
+                            st.session_state.status[1] = True
+                        elif node == "generate" and not st.session_state.status[2]:
                             status.write("تولید پاسخ نهایی...")
-                            st.session_state.status_generate = True
+                            st.session_state.statusp[2] = True
 
                         if node == "tools":
                             if hasattr(message, "artifact"):
