@@ -11,8 +11,6 @@ from langchain.retrievers import MultiQueryRetriever
 
 from core.retrieval import initialize_retriever
 from utils.config import OPENAI_API_KEY
-
-from typing import List, Tuple
 from functools import partial
 import logging
 
@@ -28,7 +26,7 @@ def compile_graph(project_id: str):
 
 
     @tool(response_format="content_and_artifact")
-    def retrieve(query: str, history: List[dict])-> Tuple[str, List]:
+    def retrieve(query: str):
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
@@ -47,10 +45,7 @@ def compile_graph(project_id: str):
             base_retriever=base_retriever
         )
 
-        history_content = "\n".join([msg.content for msg in history if msg.type == "human"])
-        retrieval_input = f"Conversation History:\n{history_content}\n\nMost Recent User Query: {query}"
-
-        compressed_docs = compression_retriever.invoke(retrieval_input)
+        compressed_docs = compression_retriever.invoke(query)
 
         final_docs = {}
         for doc in compressed_docs:
@@ -59,7 +54,7 @@ def compile_graph(project_id: str):
             else:
                 final_docs[metadata_str].page_content += "\n\n" + doc.page_content
                 
-        final_docs = list(final_docs.values())
+        final_docs = final_docs.values()
         lines = []
         for i, doc in enumerate(final_docs):
             lines.append(f"Source ID: {i+1}")
@@ -71,10 +66,7 @@ def compile_graph(project_id: str):
 
     def query_or_respond(state: MessagesState):
         """Generate tool call for retrieval or respond."""
-
-        retrieve_with_history = partial(retrieve, history=state["messages"])
-        retrieve_with_history.__name__ = retrieve.__name__
-        llm_with_tools = llm.bind_tools([retrieve_with_history])
+        llm_with_tools = llm.bind_tools([retrieve])
         response = llm_with_tools.invoke(state["messages"])
 
         return {"messages": [response]}

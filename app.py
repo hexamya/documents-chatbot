@@ -43,9 +43,8 @@ def boot():
         authentication_form()
 
     else:
-        graph = compile_graph(st.session_state.project_id)
-
-        # files_tab, chat_tab = st.tabs(["فایل", "چت"])
+        if "graph" not in st.session_state:
+            st.session_state.graph = compile_graph(st.session_state.project_id)
 
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
 
@@ -85,7 +84,7 @@ def boot():
             messages.append({"role": "user", "content": query})
 
             response_steps = []
-            for step in graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
+            for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
                 response_steps.append(step)
 
             refs = []
