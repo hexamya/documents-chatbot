@@ -87,22 +87,23 @@ def boot():
             artifacts = []
 
             log_container = st.empty()
-            log = "در حال پردازش.."
-            log_container.write(log)
+            log = "در حال پردازش"
+            log_dots = 1
+            log_container.write(log + "." * log_dots)
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
                 for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                    logging.error(message, langgraph)
                     if langgraph.get("langgraph_node") == "tools":
+                        log_dots = (log_dots % 3) + 1
+                        log_container.write(log + "." * log_dots)
                         if hasattr(message, "artifact"):
                             artifacts += message.artifact
-                        if langgraph.get("ls_retriever_name") == "multiquery":
-                            log += message.content
-                            log_container.write(log)
                     else:
                         response += message.content
                         response_container.write(response)
+                
+                log_container.empty()
 
                 if artifacts:
                     for i, ref in enumerate(artifacts):
