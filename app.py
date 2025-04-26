@@ -94,13 +94,12 @@ def boot():
                 response = ""
                 for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                     logging.error(message, langgraph)
-                    if langgraph["langgraph_node"] == "tools":
+                    if langgraph.get("langgraph_node") == "tools":
                         if hasattr(message, "artifact"):
                             artifacts += message.artifact
-                        if langgraph["ls_retriever_name"] == "multiquery":
+                        if langgraph.get("ls_retriever_name") == "multiquery":
                             log += message.content
                             log_container.write(log)
-                                
                     else:
                         response += message.content
                         response_container.write(response)
