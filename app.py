@@ -59,7 +59,7 @@ def boot():
         documents_Context()
         documents_table()
         
-        st.session_state.source_files = st.file_uploader(label="بارگزاری فایل", type="pdf", accept_multiple_files=True)
+        st.session_state.source_files = st.file_uploader(type="pdf", accept_multiple_files=True)
         st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
 
         manage_chats()
@@ -84,31 +84,62 @@ def boot():
             messages.append({"role": "user", "content": query})
 
             response_steps = []
-            for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
-                response_steps.append(step)
-
             refs = []
-            if len(response_steps) == 3:
-                response = response_steps[2]["generate"]["messages"][0].content
-                tools = response_steps[1]["tools"]["messages"]
-                logging.error(response_steps)
-                if tools:
-                    index = 1
-                    for i, ref in enumerate(tools[0].artifact):
-                        if (pre_index := f"[{i+1}]") in response:
-                            new_index = f"[{index}]"
-                            response = response.replace(pre_index, new_index)
-                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((index, file["name"], ref.metadata["page_id"]))
-                            index += 1
-            else:
-                response = response_steps[0]["query_or_respond"]["messages"][0].content
-            
-            st.chat_message("ai").write(response)
+            collected_tools = None
+            full_response = ""
+            response_container = st.chat_message("ai").empty()
+
+            for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
+                # Collect all steps for potential later inspection if needed, but process relevant ones immediately
+                response_steps.append(step) 
+                
+                if "tools" in step:
+                    # Store tool information when it arrives
+                    tools_messages = step["tools"]["messages"]
+                    if tools_messages:
+                         collected_tools = tools_messages[0].artifact # Assuming the structure holds
+
+                elif "generate" in step:
+                    # Stream content from the 'generate' step
+                    content_chunk = step["generate"]["messages"][0].content
+                    if content_chunk:
+                        full_response += content_chunk
+                        response_container.markdown(full_response)
+                
+                elif "query_or_respond" in step:
+                     # Handle the case where the graph might respond directly
+                     content_chunk = step["query_or_respond"]["messages"][0].content
+                     if content_chunk:
+                         full_response += content_chunk
+                         response_container.markdown(full_response)
+
+
+            # Process references after the stream is complete and full_response is available
+            if collected_tools:
+                index = 1
+                # Use the final full_response to check for reference markers
+                temp_response_for_ref_check = full_response 
+                processed_response = full_response # Start with the final response
+
+                for i, ref in enumerate(collected_tools):
+                     if (pre_index := f"[{i+1}]") in temp_response_for_ref_check:
+                         new_index = f"[{index}]"
+                         # Replace in the response meant for display/saving
+                         processed_response = processed_response.replace(pre_index, new_index) 
+                         file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                         refs.append((index, file["name"], ref.metadata["page_id"]))
+                         index += 1
+                
+                # Update the container with the response potentially having corrected indices
+                response_container.markdown(processed_response)
+                full_response = processed_response # Update full_response if indices were changed
+
+            # Display sources if any were processed
             if refs:
                 sources(refs)
 
-            save_message(query, response, refs)
+            # Save the complete message after streaming and processing
+            save_message(query, full_response, refs)
 
 if __name__ == '__main__':
     boot()
