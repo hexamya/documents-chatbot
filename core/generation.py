@@ -1,4 +1,5 @@
 import os
+from typing import List
 
 import langchain
 from langchain.chat_models import init_chat_model
@@ -6,6 +7,7 @@ from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage
+from langchain_core.documents import Document
 from langchain.retrievers import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain.retrievers import MultiQueryRetriever
@@ -24,10 +26,15 @@ llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.7, max_to
 zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 
 
+class GraphState(MessagesState):
+    """Custom state for the graph, including artifacts."""
+    artifacts: List[Document]
+
+
 def compile_graph(project_id: str):
     """Generate a graph for the chatbot."""
 
-    graph_builder = StateGraph(MessagesState)
+    graph_builder = StateGraph(GraphState, name="Chatbot Graph")
 
     @tool(response_format="content_and_artifact")
     def retrieve(query: str) -> tuple[str, list]:
@@ -49,36 +56,22 @@ def compile_graph(project_id: str):
 
         compressed_docs = compression_retriever.invoke(query)
 
-        final_docs = {}
-        for doc in compressed_docs:
-            if (metadata_str := str(doc.metadata)) not in final_docs:
-                final_docs[metadata_str] = doc
-            else:
-                final_docs[metadata_str].page_content += "\n\n" + doc.page_content
-                
-        final_docs = list(final_docs.values())
-        
-        lines = []
-        for i, doc in enumerate(final_docs):
-            lines.append(f"Source ID: {i+1}")
-            lines.append(f"Article Snippet: {doc.page_content}")
+        content = f"Found {len(compressed_docs)} relevant document sections."
 
-        serialized = "\n\n".join(lines)
+        return content, compressed_docs
 
-        return serialized, final_docs
-
-    def query_or_respond(state: MessagesState):
+    def query_or_respond(state: GraphState):
         """Generate tool call for retrieval or respond."""
         llm_with_tools = llm.bind_tools([retrieve])
         response = llm_with_tools.invoke(state["messages"])
 
-        return {"messages": [response]}
+        return {"messages": [response], "artifacts": []}
 
 
     tools = ToolNode([retrieve])
 
 
-    def generate(state: MessagesState):
+    def generate(state: GraphState):
         """Generate answer."""
 
         recent_tool_messages = []
@@ -88,9 +81,21 @@ def compile_graph(project_id: str):
                 recent_tool_messages.append(message)
             else:
                 break
-        tool_messages = recent_tool_messages[::-1]
+        
+        retrieved_docs = [doc for tool in recent_tool_messages[::-1] for doc in tool.artifact]
 
-        docs_content = "\n\n".join(doc.content for doc in tool_messages)
+        final_docs = {}
+        for doc in retrieved_docs:
+            if (metadata_str := str(doc.metadata)) not in final_docs:
+                final_docs[metadata_str] = doc
+            else:
+                final_docs[metadata_str].page_content += "\n\n" + doc.page_content
+        final_docs = list(final_docs.values())
+
+        lines = []
+        for i, doc in enumerate(final_docs):
+            lines.append(f"Source ID: {i+1}\nSource Content: {doc.page_content}")
+        docs_content = "\n\n".join(lines)
 
         system_message_content = (
             "You are an assistant for question-answering tasks. "
@@ -124,7 +129,7 @@ def compile_graph(project_id: str):
 
         response = llm.invoke(prompt)
 
-        return {"messages": [response]}
+        return {"messages": [response], "artifacts": final_docs}
 
 
     graph_builder.add_node(query_or_respond)
