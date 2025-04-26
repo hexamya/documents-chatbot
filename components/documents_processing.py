@@ -44,11 +44,12 @@ def documents_table():
     documents = list(db.files.find({"project_id": st.session_state.project_id}))
     
     if not documents:
-        st.info("هیچ فایلی برای این پروژه پردازش نشده است.")
+        st.error("هیچ فایلی برای این پروژه پردازش نشده است.")
     else:
         data = {
-            "نام فایل": [doc["name"] for doc in documents],
-            "حجم فایل (KB)": [int(doc["size"] / 1024) for doc in documents]
+            "نام": [doc["name"] for doc in documents],
+            "حجم (KB)": [int(doc["size"] / 1024) for doc in documents],
+            "حذف": [st.button("حذف", key=f"delete_{doc['file_id']}") for doc in documents]
         }
         
         df = pd.DataFrame(data)
