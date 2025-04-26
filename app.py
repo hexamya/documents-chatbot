@@ -84,24 +84,22 @@ def boot():
             messages.append({"role": "user", "content": query})
 
             refs = []
-            collected_tools = None
-            full_response = ""
+            artifacts = []
 
-            log = st.empty()
+            log_container = st.empty()
+            log = "در حال پردازش.."
+            log_container.write(log)
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
-                events = []
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-
                     if event[1]["langgraph_node"] == "tools":
                         if hasattr(event[0], "artifact"):
-                            events.append(event[0].artifact)
-                            log.write(events)
-                        if hasattr(event[0], "content"):
+                            artifacts.append(event[0].artifact)
+                        elif hasattr(event[0], "content"):
                             if event[0].content:
-                                events.append(event[0].content)
-                                log.write(events)
+                                log += event[0].content
+                                log_container.write(log)
                     else:
                         response += event[0].content
                         response_container.write(response)
@@ -109,13 +107,13 @@ def boot():
 
 
                 # Process references after the stream is complete and full_response is available
-                if collected_tools:
+                if artifacts:
                     index = 1
                     # Use the final full_response to check for reference markers
                     temp_response_for_ref_check = full_response 
                     processed_response = full_response # Start with the final response
 
-                    for i, ref in enumerate(collected_tools):
+                    for i, ref in enumerate(artifacts):
                         if (pre_index := f"[{i+1}]") in temp_response_for_ref_check:
                             new_index = f"[{index}]"
                             # Replace in the response meant for display/saving
