@@ -87,11 +87,11 @@ def boot():
             artifacts = []
 
             with st.chat_message("ai"):
-                with st.status("لطفا منتظر بمانید..."):
-                    response_container = st.empty()
-                    response = ""
-                    for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                        node = langgraph.get("langgraph_node")
+                response_container = st.empty()
+                response = ""
+                for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
+                    node = langgraph.get("langgraph_node")
+                    with st.status("لطفا منتظر بمانید..."):
                         if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
                             st.write("تحلیل و پردازش سوال...")
                             st.session_state.status_query_or_respond = True
@@ -102,17 +102,17 @@ def boot():
                             st.write("تولید پاسخ نهایی...")
                             st.session_state.status_generate = True
 
-                        if langgraph.get("langgraph_node") == "tools":
-                            if hasattr(message, "artifact"):
-                                artifacts += message.artifact
-                        else:
-                            response += message.content
-                            response_container.write(response)
-                    
-                    if artifacts:
-                        for i, ref in enumerate(artifacts):
-                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((i+1, file["name"], ref.metadata["page_id"]))
+                    if node == "tools":
+                        if hasattr(message, "artifact"):
+                            artifacts += message.artifact
+                    else:
+                        response += message.content
+                        response_container.write(response)
+                
+                if artifacts:
+                    for i, ref in enumerate(artifacts):
+                        file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                        refs.append((i+1, file["name"], ref.metadata["page_id"]))
 
             if refs:
                 sources(refs)
