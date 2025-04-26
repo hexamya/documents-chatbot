@@ -101,7 +101,10 @@ def boot():
                     response_container = st.empty()
                     response = ""
                     events = []
-                    for (message, langgraph), value in st.session_state.graph.stream({"messages": messages}, stream_mode=["messages", "values"]):
+                    for messages, values in st.session_state.graph.stream({"messages": messages}, stream_mode=["messages", "values"]):
+                        response_container.write([messages, values])
+                        message = messages[0]
+                        langgraph = messages[1]
                         node = langgraph.get("langgraph_node")
                         if node == "query_or_respond" and not st.session_state.status[0]:
                             status.write("تحلیل و پردازش سوال...")
