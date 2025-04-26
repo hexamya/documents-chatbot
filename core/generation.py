@@ -73,6 +73,7 @@ def compile_graph(project_id: str):
         """Generate tool call for retrieval or respond."""
 
         retrieve_with_history = partial(retrieve, history=state["messages"])
+        retrieve_with_history.__name__ = retrieve.__name__
         llm_with_tools = llm.bind_tools([retrieve_with_history])
         response = llm_with_tools.invoke(state["messages"])
 
