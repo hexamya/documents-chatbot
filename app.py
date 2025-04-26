@@ -110,7 +110,7 @@ def boot():
                             st.session_state.status[1] = True
                         elif node == "generate" and not st.session_state.status[2]:
                             status.write("تولید پاسخ نهایی...")
-                            st.session_state.statusp[2] = True
+                            st.session_state.status[2] = True
 
                         if node == "tools":
                             if hasattr(message, "artifact"):
