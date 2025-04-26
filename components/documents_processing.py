@@ -55,5 +55,14 @@ def documents_table():
         df = pd.DataFrame(data)
         df.index = df.index + 1
         
-        st.table(df)
+        data = st.dataframe(
+            df,
+            on_select='rerun',
+            selection_mode='single-row'
+        )
         
+        if len(data.selection['rows']):
+            selected_row = data.selection['rows'][0]
+
+            if st.button("حذف فایل انتخابی"):
+                st.write(df.iloc[selected_row].index)
