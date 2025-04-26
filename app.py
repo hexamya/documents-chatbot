@@ -48,7 +48,7 @@ def boot():
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
 
         if not current_chat:
-            current_chat = db.chats.find_one({"project_id": st.session_state.project_id}).sort({"_id": -1})
+            current_chat = next(db.chats.find({"project_id": st.session_state.project_id}).sort({"_id": -1}).limit(1), None)
             if current_chat:
                 st.session_state.current_chat_id = current_chat["chat_id"]
                 load_chat(current_chat["chat_id"])
