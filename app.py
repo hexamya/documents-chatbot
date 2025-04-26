@@ -91,7 +91,7 @@ def boot():
             with st.chat_message("ai"):
 
                 contents = st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="messages")
-                st.write_stream(contents)
+                st.write_stream(contents[0].content)
 
 
                 # Process references after the stream is complete and full_response is available
