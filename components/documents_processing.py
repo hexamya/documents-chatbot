@@ -7,12 +7,12 @@ from utils.database import db
 @st.dialog("بارگذاری اسناد")
 def process_documents():
     st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
-    if submit_button := st.button("ثبت و پردازش فایل‌ها"):
+    if st.button("ثبت و پردازش فایل‌ها", disabled=st.session_state.processing):
         if not st.session_state.source_files:
             st.warning("هیچ سندی انتخاب نشده یا اینکه بارگذاری هنوز تکمیل نشده است.")
         else:
             with st.spinner("در حال پردازش، لطفا منتظر بمانید.", show_time=True):
-                submit_button.update(disabled=True)
+                st.session_state.processing = True
                 for source_file in st.session_state.source_files:
                     source_file_info = {
                         "name": source_file.name,
@@ -33,5 +33,5 @@ def process_documents():
 
             st.session_state.source_files.clear()
             st.success("سند با موفقیت افزوده شد!")
-            submit_button.update(disabled=False)
+            st.session_state.processing = False
                 
