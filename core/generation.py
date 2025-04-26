@@ -26,15 +26,10 @@ llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.7, max_to
 zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 
 
-class GraphState(MessagesState):
-    """Custom state for the graph, including artifacts."""
-    artifacts: List[Document]
-
-
 def compile_graph(project_id: str):
     """Generate a graph for the chatbot."""
 
-    graph_builder = StateGraph(GraphState)
+    graph_builder = StateGraph(MessagesState)
 
     @tool(response_format="content_and_artifact")
     def retrieve(query: str) -> tuple[str, list]:
@@ -60,7 +55,8 @@ def compile_graph(project_id: str):
 
         return content, compressed_docs
 
-    def query_or_respond(state: GraphState):
+
+    def query_or_respond(state: MessagesState):
         """Generate tool call for retrieval or respond."""
         llm_with_tools = llm.bind_tools([retrieve])
         response = llm_with_tools.invoke(state["messages"])
@@ -71,7 +67,7 @@ def compile_graph(project_id: str):
     tools = ToolNode([retrieve])
 
 
-    def generate(state: GraphState):
+    def generate(state: MessagesState):
         """Generate answer."""
 
         recent_tool_messages = []
@@ -129,7 +125,7 @@ def compile_graph(project_id: str):
 
         response = llm.invoke(prompt)
 
-        return {"messages": [response], "artifacts": final_docs}
+        return {"messages": [response]}
 
 
     graph_builder.add_node(query_or_respond)
