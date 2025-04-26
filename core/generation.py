@@ -35,7 +35,7 @@ def compile_graph(project_id: str):
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
-        vectorstore_retriever.search_kwargs = {"k": 15}
+        vectorstore_retriever.search_kwargs = {"k": 10}
 
         base_retriever = MultiQueryRetriever.from_llm(
             retriever=vectorstore_retriever, llm=zero_llm
