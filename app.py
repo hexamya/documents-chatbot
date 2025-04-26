@@ -34,7 +34,7 @@ st.markdown("""
 def sources(refs):
     with st.expander("منابع"):
         for ref in refs:             
-            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {" | " + ref[1].replace(".pdf", "")}</b> صفحه {ref[2]+1}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {ref[1].replace(".pdf", "")} | </b> صفحه {ref[2]+1}</p>'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
@@ -86,29 +86,29 @@ def boot():
             refs = []
             artifacts = []
 
-            log_container = st.empty()
-            log = "در حال پردازش"
-            log_dots = 1
-            log_container.write(log + "." * log_dots)
             with st.chat_message("ai"):
-                response_container = st.empty()
-                response = ""
-                for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                    if langgraph.get("langgraph_node") == "tools":
-                        log_dots = (log_dots % 3) + 1
-                        log_container.write(log + "." * log_dots)
-                        if hasattr(message, "artifact"):
-                            artifacts += message.artifact
-                    else:
-                        response += message.content
-                        response_container.write(response)
-                
-                log_container.empty()
+                with st.status("لطفا منتظر بمانید..."):
+                    response_container = st.empty()
+                    response = ""
+                    for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
+                        if langgraph.get("langgraph_node") == "query_or_respond":
+                            st.write("تحلیل و پردازش سوال...")
+                        if langgraph.get("langgraph_node") == "tools":
+                            st.write("جستجو و دریافت اسناد...")
+                        if langgraph.get("langgraph_node") == "generate":
+                            st.write("تولید پاسخ نهایی...")
 
-                if artifacts:
-                    for i, ref in enumerate(artifacts):
-                        file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                        refs.append((i+1, file["name"], ref.metadata["page_id"]))
+                        if langgraph.get("langgraph_node") == "tools":
+                            if hasattr(message, "artifact"):
+                                artifacts += message.artifact
+                        else:
+                            response += message.content
+                            response_container.write(response)
+                    
+                    if artifacts:
+                        for i, ref in enumerate(artifacts):
+                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                            refs.append((i+1, file["name"], ref.metadata["page_id"]))
 
             if refs:
                 sources(refs)
