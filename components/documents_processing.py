@@ -65,7 +65,7 @@ def documents_table():
         if data.selection['rows']:
             selected_row = data.selection['rows'][0]
 
-            with st.popover("حذف فایل", position="right"):
+            with st.popover("حذف فایل", use_container_width=True):
                 st.write("آیا مطمئن هستید که می‌خواهید این فایل را حذف کنید؟")
                 col1, col2 = st.columns(2)
                 with col1:
