@@ -61,8 +61,8 @@ def documents_table():
             selection_mode='single-row'
         )
         
-        if len(data.selection):
+        if data.selection['rows']:
             selected_row = data.selection['rows'][0]
 
             if st.button("حذف فایل انتخابی"):
-                st.write(df.iloc[selected_row].index)
+                st.write(documents[selected_row])
