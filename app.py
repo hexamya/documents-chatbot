@@ -58,14 +58,6 @@ def boot():
 
         is_processing = st.session_state.get('processing_message', False)
 
-        col1, col2, _ = st.columns(3)
-        with col1:
-            if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True, disabled=is_processing):
-                process_documents()
-        with col2:
-            if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True, disabled=is_processing):
-                documents_table()
-
         manage_chats()
 
         st.divider()
@@ -133,6 +125,14 @@ def boot():
 
                 save_message(query, response, refs)
                 st.session_state.processing_message = False
+
+        col1, col2, _ = st.columns(3)
+        with col1:
+            if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True, disabled=is_processing):
+                process_documents()
+        with col2:
+            if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True, disabled=is_processing):
+                documents_table()
 
 if __name__ == '__main__':
     boot()
