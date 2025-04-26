@@ -1,15 +1,19 @@
 import os
 
-from utils.config import OPENAI_API_KEY
 from langchain.chat_models import init_chat_model
 from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.tools import tool
 from langchain_core.messages import SystemMessage
-from core.retrieval import initialize_retriever
 from langchain.retrievers import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain.retrievers import MultiQueryRetriever
+
+from core.retrieval import initialize_retriever
+from utils.config import OPENAI_API_KEY
+
+from typing import List, Tuple
+from functools import partial
 import logging
 
 
@@ -24,7 +28,7 @@ def compile_graph(project_id: str):
 
 
     @tool(response_format="content_and_artifact")
-    def retrieve(query: str):
+    def retrieve(query: str, history: List[dict])-> Tuple[str, List]:
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
@@ -43,7 +47,10 @@ def compile_graph(project_id: str):
             base_retriever=base_retriever
         )
 
-        compressed_docs = compression_retriever.invoke(query)
+        history_content = "\n".join([msg.content for msg in history if msg.type == "human"])
+        retrieval_input = f"Conversation History:\n{history_content}\n\nMost Recent User Query: {query}"
+
+        compressed_docs = compression_retriever.invoke(retrieval_input)
 
         final_docs = {}
         for doc in compressed_docs:
@@ -52,7 +59,7 @@ def compile_graph(project_id: str):
             else:
                 final_docs[metadata_str].page_content += "\n\n" + doc.page_content
                 
-        final_docs = final_docs.values()
+        final_docs = list(final_docs.values())
         lines = []
         for i, doc in enumerate(final_docs):
             lines.append(f"Source ID: {i+1}")
@@ -64,7 +71,9 @@ def compile_graph(project_id: str):
 
     def query_or_respond(state: MessagesState):
         """Generate tool call for retrieval or respond."""
-        llm_with_tools = llm.bind_tools([retrieve])
+
+        retrieve_with_history = partial(retrieve, history=state["messages"])
+        llm_with_tools = llm.bind_tools([retrieve_with_history])
         response = llm_with_tools.invoke(state["messages"])
 
         return {"messages": [response]}
