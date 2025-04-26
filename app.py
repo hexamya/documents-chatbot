@@ -38,14 +38,6 @@ def sources(refs):
             st.markdown(ref_text, unsafe_allow_html=True)
 
 
-
-@st.dialog("بارگزاری اسناد")
-def upload():
-    st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
-    st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
-
-
-
 def boot():
     if "logged_in" not in st.session_state:
         authentication_form()
@@ -67,7 +59,7 @@ def boot():
         documents_Context()
         documents_table()
         if st.button("افزودن سند جدید"):
-            upload()
+            process_documents()
 
 
         manage_chats()
