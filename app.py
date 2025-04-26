@@ -98,6 +98,10 @@ def boot():
                         if hasattr(event[0], "artifact"):
                             events.append(event[0].artifact)
                             log.write(events)
+                        if hasattr(event[0], "content"):
+                            if event[0].content:
+                                response += event[0].content
+                                response_container.write(response)
                     else:
                         response += event[0].content
                         response_container.write(response)

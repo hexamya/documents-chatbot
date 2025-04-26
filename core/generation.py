@@ -26,7 +26,7 @@ def compile_graph(project_id: str):
 
 
     @tool(response_format="content_and_artifact")
-    def retrieve(query: str):
+    def retrieve(query: str) -> tuple[str, list]:
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
@@ -54,7 +54,8 @@ def compile_graph(project_id: str):
             else:
                 final_docs[metadata_str].page_content += "\n\n" + doc.page_content
                 
-        final_docs = final_docs.values()
+        final_docs = list(final_docs.values())
+        
         lines = []
         for i, doc in enumerate(final_docs):
             lines.append(f"Source ID: {i+1}")
