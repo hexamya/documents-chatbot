@@ -29,7 +29,6 @@ def compile_graph(project_id: str):
 
     graph_builder = StateGraph(MessagesState)
 
-
     @tool(response_format="content_and_artifact")
     def retrieve(query: str) -> tuple[str, list]:
         """Retrieve information related to a query."""
