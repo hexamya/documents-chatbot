@@ -56,6 +56,7 @@ def documents_table():
         
         data = st.dataframe(
             df,
+            on_select='ignore',
             selection_mode='single-row'
         )
         
