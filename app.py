@@ -59,7 +59,7 @@ def boot():
         documents_Context()
         documents_table()
         
-        st.session_state.source_files = st.file_uploader(type="pdf", accept_multiple_files=True)
+        st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
         st.button("ثبت و پردازش فایل‌ها", on_click=process_documents)
 
         manage_chats()
