@@ -96,10 +96,10 @@ def boot():
                     logging.error(event)
                     if event[1]["langgraph_node"] == "tools":
                         if hasattr(event[0], "artifact"):
-                            artifacts.append += list(event[0].artifact)
+                            artifacts += event[0].artifact
                         elif hasattr(event[0], "content"):
                             if event[0].content:
-                                if event[1]["ls_retriever_name"] == "retrieve":
+                                if event[1]["ls_retriever_name"] == "multiquery":
                                     log += str(event)
                                     log_container.write(log)
                     else:
