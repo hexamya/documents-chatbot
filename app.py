@@ -83,7 +83,6 @@ def boot():
 
             messages.append({"role": "user", "content": query})
 
-            response_steps = []
             refs = []
             collected_tools = None
             full_response = ""
@@ -96,9 +95,10 @@ def boot():
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                     events.append(event)
                     log.write(events)
-                    response += event[0].content
-                    response_container.write(response)
 
+                    if event[1]["langgraph_node"] == "generate":
+                        response += event[0].content
+                        response_container.write(response)
 
                 # Process references after the stream is complete and full_response is available
                 if collected_tools:
