@@ -100,8 +100,10 @@ def boot():
                 with st.chat_message("ai"):
                     response_container = st.empty()
                     response = ""
+                    events = []
                     for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                        response_container.write(event)
+                        events.append(event)
+                        response_container.write(events)
                         # node = langgraph.get("langgraph_node")
                         # if node == "query_or_respond" and not st.session_state.status[0]:
                         #     status.write("تحلیل و پردازش سوال...")
