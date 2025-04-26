@@ -19,11 +19,11 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    .stHeading, .stTabs, .stButton, .stElementContainer, .stTable, .stSidebar, .stAppViewContainer, .stApp, .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput, .stAppHeader, div[data-testid="stMarkdownContainer"] {
+    .stHeading, .stTabs, .stButton, .stElementContainer, .stTable, .stSidebar, .stApp, .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput, .stAppHeader, div[data-testid="stMarkdownContainer"] {
         direction: rtl;
         text-align: right;
     }
-    .stFileUploader, .stTextInputRootElement, .stFileUploaderDropzoneInput, div[data-testid="stTextInputRootElement"] {
+    .stAppViewContainer, .stFileUploader, .stTextInputRootElement, .stFileUploaderDropzoneInput, div[data-testid="stTextInputRootElement"] {
         text-align: left!important;
         direction: ltr!important;
     }
