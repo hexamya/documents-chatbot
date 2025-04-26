@@ -83,7 +83,6 @@ def boot():
                 time.sleep(.5)
                 files(False)
             else:
-                files(True)
                 st.chat_message("human").write(query)
 
                 messages = []
@@ -130,6 +129,7 @@ def boot():
                     sources(refs)
 
                 save_message(query, response, refs)
+                files(False)
         else:
             files(False)     
 
