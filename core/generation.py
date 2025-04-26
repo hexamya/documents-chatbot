@@ -65,7 +65,7 @@ def compile_graph(project_id: str):
         llm_with_tools = llm.bind_tools([retrieve])
         response = llm_with_tools.invoke(state["messages"])
 
-        return {"messages": [response], "artifacts": []}
+        return {"messages": [response]}
 
 
     tools = ToolNode([retrieve])
