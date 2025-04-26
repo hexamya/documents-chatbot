@@ -93,7 +93,7 @@ def boot():
                 response_container = st.empty()
                 response = ""
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                    logging.info(event)
+                    logging.error(event)
                     if event[1]["langgraph_node"] == "tools":
                         if hasattr(event[0], "artifact"):
                             artifacts.append += list(event[0].artifact)
