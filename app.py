@@ -90,25 +90,8 @@ def boot():
 
             with st.chat_message("ai"):
 
-                for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="values"):
-                    response_steps.append(step) 
-                    
-                    if "tools" in step:
-                        tools_messages = step["tools"]["messages"]
-                        if tools_messages:
-                            collected_tools = tools_messages[0].artifact
-
-                    elif "generate" in step:
-                        content_chunk = step["generate"]["messages"][0].content
-                        if content_chunk:
-                            full_response += content_chunk
-                            st.markdown(full_response)
-                    
-                    elif "query_or_respond" in step:
-                        content_chunk = step["query_or_respond"]["messages"][0].content
-                        if content_chunk:
-                            full_response += content_chunk
-                            st.markdown(full_response)
+                for event in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="messages"):                    
+                    st.markdown(event.content)
 
 
                 # Process references after the stream is complete and full_response is available
