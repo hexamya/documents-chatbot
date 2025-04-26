@@ -88,10 +88,12 @@ def boot():
             collected_tools = None
             full_response = ""
 
+            log = st.write("Logging:")
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
+                    log.write(event)
                     response += event[0].content
                     response_container.write(response)
 
