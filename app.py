@@ -101,7 +101,7 @@ def boot():
                     response_container = st.empty()
                     response = ""
                     events = []
-                    for event in st.session_state.graph.stream({"messages": messages}, stream_mode="values"):
+                    for event in st.session_state.graph.stream({"messages": messages}, stream_mode=["updates", "messages"]):
                         events.append(event)
                         response_container.write(events)
                         # message = messages[0]
