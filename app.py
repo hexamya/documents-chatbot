@@ -94,14 +94,15 @@ def boot():
                 events = []
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
 
-                    if event[1]["langgraph_node"] == "generate":
+                    if event[1]["langgraph_node"] == "tools":
+                        if hasattr(event[0], "artifact"):
+                            events.append(event[0].artifact)
+                            log.write(events)
+                    else:
                         response += event[0].content
                         response_container.write(response)
 
-                    if event[1]["langgraph_node"] == "tools":
-                        if artifact := event[0].artifact:
-                            events.append(artifact)
-                            log.write(events)
+
 
                 # Process references after the stream is complete and full_response is available
                 if collected_tools:
