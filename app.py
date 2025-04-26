@@ -55,12 +55,12 @@ def boot():
             else:
                 current_chat = create_new_chat()
 
-        col1, col2 = st.columns(2)
+        col1, col2, _, _ = st.columns(4)
         with col1:
-            if st.button("افزودن سند جدید"):
+            if st.button("افزودن سند جدید", icon="📎", type="primary", use_container_width=True):
                 process_documents()
         with col2:
-            if st.button("مشاهده اسناد موجود"):
+            if st.button("مشاهده اسناد موجود", icon="📚", type="primary", use_container_width=True):
                 documents_table()
 
         manage_chats()
