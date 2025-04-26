@@ -49,7 +49,7 @@ def documents_table():
         data = {
             "نام": [doc["name"] for doc in documents],
             "حجم (KB)": [int(doc["size"] / 1024) for doc in documents],
-            "حذف": [st.button("حذف", key=f"delete_{doc['_id'].binary.hex()}") for doc in documents]
+            "حذف": [lambda : st.button("حذف", key=f"delete_{doc['_id'].binary.hex()}") for doc in documents]
         }
         
         df = pd.DataFrame(data)
