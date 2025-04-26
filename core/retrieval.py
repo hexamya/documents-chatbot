@@ -58,7 +58,7 @@ def load_and_add_documents(project_id: str, file_path: str, file_id: str) -> Non
         doc.metadata = {
             "file_id": file_id,
             "project_id": project_id,
-            "page_id": doc.metadata.get('page', -1)
+            "page_id": doc.metadata.get('page', -1),
         }
         processed_docs.append(doc)
 

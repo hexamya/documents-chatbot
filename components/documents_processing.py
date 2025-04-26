@@ -1,6 +1,6 @@
 import tempfile
 import streamlit as st
-from core.retrieval import load_and_add_documents
+from core.retrieval import initialize_vector_store, load_and_add_documents
 from utils.database import db
 
 import pandas as pd
@@ -41,7 +41,7 @@ def process_documents():
 
 @st.dialog("فایل‌های بارگذاری شده")
 def documents_table():
-    documents = list(db.files.find({"project_id": st.session_state.project_id}))
+    documents = list(db.files.find({"project_id": st.session_state.project_id, "deleted": {"$exists": False}}))
     
     if not documents:
         st.error("هیچ فایلی برای این پروژه پردازش نشده است.")
@@ -65,12 +65,18 @@ def documents_table():
         if data.selection['rows']:
             selected_row = data.selection['rows'][0]
 
-            if st.button("حذف فایل انتخابی"):
-                with st.popover("حذف فایل"):
-                    st.write("آیا مطمئن هستید که می‌خواهید این فایل را حذف کنید؟")
-                    if st.button("بله"):
-                        db.files.delete_one({"_id": documents[selected_row]["_id"]})
+            with st.popover("حذف فایل", position="right"):
+                st.write("آیا مطمئن هستید که می‌خواهید این فایل را حذف کنید؟")
+                col1, col2 = st.columns(2)
+                with col1:
+                    if st.button("بله", use_container_width=True):
+                        selected_file_id = documents[selected_row]["_id"]
+                        db.files.update_one({"_id": selected_file_id}, {"$set": {"deleted": True}, "$unset": {"size": 1}})
+                        db.docstore.delete_many({"value.metadata.file_id": selected_file_id.binary.hex()})
+                        vector_store = initialize_vector_store(st.session_state.project_id)
+                        vector_store.delete(where={"file_id": selected_file_id.binary.hex()})
                         st.success("فایل با موفقیت حذف شد.")
-                        st.experimental_rerun()
-                    if st.button("خیر"):
-                        st.write("عملیات حذف لغو شد.")
+                        st.rerun()
+                with col2:
+                    if st.button("خیر", use_container_width=True):
+                        st.warning("عملیات حذف لغو شد.")

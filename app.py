@@ -77,7 +77,7 @@ def boot():
                 sources(refs)
         
         if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
-            has_documents = db.files.find_one({"project_id": st.session_state.project_id})
+            has_documents = db.files.find_one({"project_id": st.session_state.project_id, "deleted": {"$exists": False}})
             
             if not has_documents:
                 st.toast("لطفا ابتدا یک یا چند فایل را بارگذاری کنید.")
