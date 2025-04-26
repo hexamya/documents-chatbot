@@ -101,27 +101,27 @@ def boot():
                     response_container = st.empty()
                     response = ""
                     events = []
-                    ["values",{"messages":["HumanMessage(content='نقش صنایع در سرمایه گذاری در انرژی در ایران؟', additional_kwargs={}, response_metadata={}, id='b1bd0cea-598b-4c5b-b378-d22ab2372634')"]}]
-                    for messages, values in st.session_state.graph.stream({"messages": messages}, stream_mode=["messages", "values"]):
-                        response_container.write([messages, values])
-                        # message = messages[0]
-                        # langgraph = messages[1]
-                        # node = langgraph.get("langgraph_node")
-                        # if node == "query_or_respond" and not st.session_state.status[0]:
-                        #     status.write("تحلیل و پردازش سوال...")
-                        #     st.session_state.status[0] = True
-                        # elif node == "tools" and not st.session_state.status[1]:
-                        #     status.write("جستجو و دریافت اسناد...")
-                        #     st.session_state.status[1] = True
-                        # elif node == "generate" and not st.session_state.status[2]:
-                        #     status.write("تولید پاسخ نهایی...")
-                        #     st.session_state.status[2] = True
+                    for event in st.session_state.graph.stream({"messages": messages}, stream_mode="updates"):
+                        events.append(event)
+                        response_container.write(events)
+                        message = messages[0]
+                        langgraph = messages[1]
+                        node = langgraph.get("langgraph_node")
+                        if node == "query_or_respond" and not st.session_state.status[0]:
+                            status.write("تحلیل و پردازش سوال...")
+                            st.session_state.status[0] = True
+                        elif node == "tools" and not st.session_state.status[1]:
+                            status.write("جستجو و دریافت اسناد...")
+                            st.session_state.status[1] = True
+                        elif node == "generate" and not st.session_state.status[2]:
+                            status.write("تولید پاسخ نهایی...")
+                            st.session_state.status[2] = True
 
-                        # if node is not "tools":
-                        #     response += message.content
-                        #     response_container.write(response)
+                        if node is not "tools":
+                            response += message.content
+                            response_container.write(response)
 
-                        # artifacts = value.get("artifacts", [])
+                        artifacts = value.get("artifacts", [])
 
                     status.update(label="پایان فرایند!", state="complete", expanded=False)
 
