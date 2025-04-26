@@ -72,8 +72,6 @@ def boot():
                 else:
                     st.toast("لطفا تا پایان پاسخ صبر کنید.") 
 
-                documents_table()
-
         manage_chats()
 
         st.divider()
