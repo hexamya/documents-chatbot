@@ -12,7 +12,7 @@ def process_documents():
             st.warning("هیچ سندی انتخاب نشده یا اینکه بارگذاری هنوز تکمیل نشده است.")
         else:
             with st.spinner("در حال پردازش، لطفا منتظر بمانید.", show_time=True):
-                submit_button.disable()
+                submit_button.update(disabled=True)
                 for source_file in st.session_state.source_files:
                     source_file_info = {
                         "name": source_file.name,
@@ -33,5 +33,5 @@ def process_documents():
 
             st.session_state.source_files.clear()
             st.success("سند با موفقیت افزوده شد!")
-            submit_button.enable()
+            submit_button.update(disabled=False)
                 
