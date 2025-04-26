@@ -85,21 +85,21 @@ def boot():
 
             refs = []
             artifacts = []
-            with st.status("لطفا منتظر بمانید..."):
-                prgress = st.empty()
+            status = st.status("لطفا منتظر بمانید...", expanded=True)
+
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
                 for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                     node = langgraph.get("langgraph_node")
                     if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
-                        prgress.write("تحلیل و پردازش سوال...")
+                        status.write("تحلیل و پردازش سوال...")
                         st.session_state.status_query_or_respond = True
                     elif node == "tools" and not st.session_state.get("status_tools", False):
-                        prgress.write("جستجو و دریافت اسناد...")
+                        status.write("جستجو و دریافت اسناد...")
                         st.session_state.status_tools = True
                     elif node == "generate" and not st.session_state.get("status_generate", False):
-                        prgress.write("تولید پاسخ نهایی...")
+                        status.write("تولید پاسخ نهایی...")
                         st.session_state.status_generate = True
 
                     if node == "tools":
@@ -109,6 +109,8 @@ def boot():
                         response += message.content
                         response_container.write(response)
                 
+                status.update(label="پایان فرایند!", state="complete", expanded=False)
+
                 if artifacts:
                     for i, ref in enumerate(artifacts):
                         file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
