@@ -4,7 +4,7 @@ from core.retrieval import load_and_add_documents
 from utils.database import db
 
 
-@st.dialog("بارگزاری اسناد")
+@st.dialog("بارگذاری اسناد")
 def process_documents():
     st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
     if st.button("ثبت و پردازش فایل‌ها"):
@@ -40,4 +40,3 @@ def process_documents():
             #     )
         st.session_state.source_files = []
         st.success("سند با موفقیت افزوده شد!")
-        st.rerun()
