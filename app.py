@@ -100,8 +100,8 @@ def boot():
                             log.write(events)
                         if hasattr(event[0], "content"):
                             if event[0].content:
-                                response += event[0].content
-                                response_container.write(response)
+                                events.append(event[0].content)
+                                log.write(events)
                     else:
                         response += event[0].content
                         response_container.write(response)
