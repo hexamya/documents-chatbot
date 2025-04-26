@@ -102,8 +102,9 @@ def boot():
                     response = ""
                     for mode, event in st.session_state.graph.stream({"messages": messages}, stream_mode=["updates", "messages"]):
                         if mode == "updates":
-                            artifacts = event.get("generate").get("artifacts")
-                        if mode == "messages":
+                            if update_artifacts := event.get("generate", {}).get("artifacts", []):
+                                artifacts = update_artifacts
+                        elif mode == "messages":
                             message, graph = event
                             node = graph.get("langgraph_node")
                             
