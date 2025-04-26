@@ -48,19 +48,19 @@ def boot():
         current_chat = db.chats.find_one({"chat_id": st.session_state.get("current_chat_id")})
 
         if not current_chat:
-            current_chat = db.chats.find_one({"project_id": st.session_state.project_id})
+            current_chat = db.chats.find_one({"project_id": st.session_state.project_id}).sort({"_id": -1})
             if current_chat:
                 st.session_state.current_chat_id = current_chat["chat_id"]
                 load_chat(current_chat["chat_id"])
             else:
                 current_chat = create_new_chat()
 
-        col1, col2, _, _ = st.columns(4)
+        col1, col2, _ = st.columns(3)
         with col1:
-            if st.button("افزودن سند جدید", icon="📎", type="primary", use_container_width=True):
+            if st.button("📎 افزودن سند جدید", type="primary", use_container_width=True):
                 process_documents()
         with col2:
-            if st.button("مشاهده اسناد موجود", icon="📚", type="primary", use_container_width=True):
+            if st.button("📚 مشاهده اسناد موجود", type="primary", use_container_width=True):
                 documents_table()
 
         manage_chats()
