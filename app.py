@@ -92,18 +92,17 @@ def boot():
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
-                for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                    logging.error(event)
-                    if event[1]["langgraph_node"] == "tools":
-                        if hasattr(event[0], "artifact"):
-                            artifacts += event[0].artifact
-                        elif hasattr(event[0], "content"):
-                            if event[0].content:
-                                if event[1]["ls_retriever_name"] == "multiquery":
-                                    log += str(event)
-                                    log_container.write(log)
+                for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
+                    logging.error(message, langgraph)
+                    if langgraph["langgraph_node"] == "tools":
+                        if hasattr(message, "artifact"):
+                            artifacts += message.artifact
+                        if langgraph["ls_retriever_name"] == "multiquery":
+                            log += message.content
+                            log_container.write(log)
+                                
                     else:
-                        response += event[0].content
+                        response += message.content
                         response_container.write(response)
 
                 if artifacts:
