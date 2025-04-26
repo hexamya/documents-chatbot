@@ -60,17 +60,11 @@ def boot():
 
         col1, col2, _ = st.columns(3)
         with col1:
-            if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True):
-                if not is_processing:
-                    process_documents()
-                else:
-                    st.toast("لطفا تا پایان پاسخ صبر کنید.")
+            if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True, disabled=is_processing):
+                process_documents()
         with col2:
-            if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True):
-                if not is_processing:
-                    documents_table()
-                else:
-                    st.toast("لطفا تا پایان پاسخ صبر کنید.") 
+            if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True, disabled=is_processing):
+                documents_table()
 
         manage_chats()
 
