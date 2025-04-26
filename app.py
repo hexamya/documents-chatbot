@@ -91,12 +91,16 @@ def boot():
                     response_container = st.empty()
                     response = ""
                     for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                        if langgraph.get("langgraph_node") == "query_or_respond":
+                        node = langgraph.get("langgraph_node")
+                        if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
                             st.write("تحلیل و پردازش سوال...")
-                        if langgraph.get("langgraph_node") == "tools":
+                            st.session_state.status_query_or_respond = True
+                        elif node == "tools" and not st.session_state.get("status_tools", False):
                             st.write("جستجو و دریافت اسناد...")
-                        if langgraph.get("langgraph_node") == "generate":
+                            st.session_state.status_tools = True
+                        elif node == "generate" and not st.session_state.get("status_generate", False):
                             st.write("تولید پاسخ نهایی...")
+                            st.session_state.status_generate = True
 
                         if langgraph.get("langgraph_node") == "tools":
                             if hasattr(message, "artifact"):
