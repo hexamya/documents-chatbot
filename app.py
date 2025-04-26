@@ -89,27 +89,11 @@ def boot():
             full_response = ""
 
             with st.chat_message("ai"):
-                # Container for the AI response
                 response_container = st.empty()
-                full_response = ""
-
-                # Define a generator to yield only the 'content' attribute from stream chunks
-                def content_generator():
-                    nonlocal full_response
-                    # Assuming stream_mode="messages" yields objects with a 'content' attribute
-                    for chunk in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                        if hasattr(chunk, 'content') and chunk.content:
-                            content_part = chunk.content
-                            full_response += content_part # Accumulate the full response string
-                            yield content_part # Yield only the string content for display
-
-                # Use st.write_stream with the generator to render the content smoothly
-                # The generator ensures only the text content is passed to st.write_stream
-                response_container.write_stream(content_generator())
-
-                # The variable 'full_response' is populated by the generator.
-                # The subsequent code relies on 'full_response' and 'collected_tools'.
-                # Ensure 'collected_tools' is populated correctly by the graph execution or other means.
+                response = ""
+                for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages")
+                    response += event[0].content
+                    response_container.write(response)
 
 
                 # Process references after the stream is complete and full_response is available
