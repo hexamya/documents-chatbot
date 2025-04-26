@@ -56,12 +56,22 @@ def boot():
             else:
                 current_chat = create_new_chat()
 
+        is_processing = st.session_state.get('processing_message', False)
+
         col1, col2, _ = st.columns(3)
         with col1:
             if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True):
-                process_documents()
+                if not is_processing:
+                    process_documents()
+                else:
+                    st.toast("لطفا تا پایان پاسخ صبر کنید.")
         with col2:
             if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True):
+                if not is_processing:
+                    documents_table()
+                else:
+                    st.toast("لطفا تا پایان پاسخ صبر کنید.") 
+
                 documents_table()
 
         manage_chats()
@@ -83,6 +93,7 @@ def boot():
                 st.toast("لطفا ابتدا یک یا چند فایل را بارگذاری کنید.")
                 time.sleep(.5)
             else:
+                st.session_state.processing_message = True
                 st.chat_message("human").write(query)
 
                 messages = []
@@ -129,6 +140,7 @@ def boot():
                     sources(refs)
 
                 save_message(query, response, refs)
+                st.session_state.processing_message = False
 
 if __name__ == '__main__':
     boot()
