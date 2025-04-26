@@ -6,6 +6,9 @@ from utils.database import db
 
 @st.dialog("بارگذاری اسناد")
 def process_documents():
+    if 'processing' not in st.session_state:
+        st.session_state.processing = False
+
     st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
     if st.button("ثبت و پردازش فایل‌ها", disabled=st.session_state.processing):
         if not st.session_state.source_files:
