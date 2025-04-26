@@ -89,31 +89,92 @@ def boot():
             full_response = ""
 
             with st.chat_message("ai"):
+                # Use a container to display the streaming response
+                response_container = st.empty() 
+                
+                # Stream the response
+                contents = st.session_state.graph.stream(
+                    {"messages": messages, "collection": st.session_state.project_id}, 
+                    stream_mode="values" # Use "values" to get intermediate steps if needed, or adjust based on graph output
+                )
 
-                contents = st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="messages")
-                text_stream = (chunk.content for chunk in contents)
-                st.write_stream(text_stream)
+                # Iterate through the stream
+                for chunk in contents:
+                    # Check if the chunk contains message content
+                    if messages_chunk := chunk.get("messages"):
+                        ai_message = messages_chunk[-1]
+                        if isinstance(ai_message.content, str):
+                            full_response += ai_message.content
+                            response_container.markdown(full_response + "▌") # Display intermediate response
+
+                        # Check for tool calls (adjust key based on your graph output)
+                        if hasattr(ai_message, 'tool_calls') and ai_message.tool_calls:
+                             # Assuming tool calls contain reference info; adjust extraction logic as needed
+                             # This part highly depends on how your graph returns references/tool calls
+                             # Example: collected_tools = ai_message.tool_calls 
+                             pass # Replace with actual logic to extract tools/refs if available in the stream
+
+                    # --- Alternative/Example: Check for a specific key holding tool outputs ---
+                    # Replace 'retriever_output' with the actual key from your graph if references come from a specific node
+                    elif retriever_output := chunk.get("retriever_output"): 
+                         if isinstance(retriever_output, list) and retriever_output:
+                             # Assuming retriever_output is a list of documents/references
+                             collected_tools = retriever_output # Or extract relevant parts
+                    # --- End Alternative ---
 
 
-                # Process references after the stream is complete and full_response is available
+                # Final update to the container after stream ends
+                response_container.markdown(full_response)
+
+                # Process references using the collected_tools (if populated during the stream)
                 if collected_tools:
                     index = 1
-                    # Use the final full_response to check for reference markers
-                    temp_response_for_ref_check = full_response 
                     processed_response = full_response # Start with the final response
 
-                    for i, ref in enumerate(collected_tools):
-                        if (pre_index := f"[{i+1}]") in temp_response_for_ref_check:
-                            new_index = f"[{index}]"
-                            # Replace in the response meant for display/saving
-                            processed_response = processed_response.replace(pre_index, new_index) 
-                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((index, file["name"], ref.metadata["page_id"]))
-                            index += 1
-                    
-                    # Update the container with the response potentially having corrected indices
-                    st.markdown(processed_response)
-                    full_response = processed_response # Update full_response if indices were changed
+                    # Ensure collected_tools is iterable and contains expected data
+                    # Adjust the logic below based on the actual structure of collected_tools
+                    try:
+                        for i, ref_data in enumerate(collected_tools):
+                            # --- Adapt this section based on how references are structured ---
+                            # Example 1: If ref_data is a Document object with metadata
+                            if hasattr(ref_data, 'metadata') and 'file_id' in ref_data.metadata and 'page_id' in ref_data.metadata:
+                                file_id = ref_data.metadata["file_id"]
+                                page_id = ref_data.metadata["page_id"]
+                                pre_index_marker = f"[{i+1}]" # Or however markers appear initially
+
+                            # Example 2: If ref_data is a dict
+                            # elif isinstance(ref_data, dict) and 'file_id' in ref_data and 'page_id' in ref_data:
+                            #     file_id = ref_data["file_id"]
+                            #     page_id = ref_data["page_id"]
+                            #     pre_index_marker = f"[{i+1}]"
+                            
+                            else:
+                                logging.warning(f"Skipping reference processing for item {i}: Unexpected format {ref_data}")
+                                continue
+                            # --- End Adapt ---
+
+                            if pre_index_marker in processed_response:
+                                new_index_marker = f"[{index}]"
+                                processed_response = processed_response.replace(pre_index_marker, new_index_marker, 1) # Replace only first occurrence
+                                
+                                file = db.files.find_one({"_id": ObjectId(file_id)})
+                                if file:
+                                    refs.append((index, file["name"], page_id))
+                                    index += 1
+                                else:
+                                     logging.warning(f"File not found for ID: {file_id}")
+                                     # Optionally remove the marker if file not found
+                                     processed_response = processed_response.replace(new_index_marker, "", 1) 
+
+                        # Update the container again if references were processed and response changed
+                        if full_response != processed_response:
+                             response_container.markdown(processed_response)
+                             full_response = processed_response # Update full_response for saving
+
+                    except Exception as e:
+                         logging.error(f"Error processing references: {e}")
+                         st.error("خطا در پردازش منابع.") # Error processing references.
+
 
             # Display sources if any were processed
             if refs:
