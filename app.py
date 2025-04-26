@@ -64,6 +64,7 @@ def boot():
 
         manage_chats()
 
+        st.divider()
         st.subheader(f"💬 {current_chat['name']}")
 
         for message in st.session_state.messages:
