@@ -1,5 +1,6 @@
 import os
 
+import langchain
 from langchain.chat_models import init_chat_model
 from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -15,8 +16,12 @@ from functools import partial
 import logging
 
 
+langchain.debug = True
+
+
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
 llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.7, max_tokens=4096)
+zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 
 
 def compile_graph(project_id: str):
@@ -30,9 +35,7 @@ def compile_graph(project_id: str):
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
-        vectorstore_retriever.search_kwargs = {'k': 15}
-
-        zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
+        vectorstore_retriever.search_kwargs = {"k": 15}
 
         base_retriever = MultiQueryRetriever.from_llm(
             retriever=vectorstore_retriever, llm=zero_llm
