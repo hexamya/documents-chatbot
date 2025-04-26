@@ -88,7 +88,7 @@ def boot():
             collected_tools = None
             full_response = ""
 
-            log = st.write("Logging:")
+            log = st.empty()
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
