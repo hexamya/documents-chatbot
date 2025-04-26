@@ -91,7 +91,7 @@ def boot():
             with st.chat_message("ai"):
                 response_container = st.empty()
                 response = ""
-                for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages")
+                for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                     response += event[0].content
                     response_container.write(response)
 
