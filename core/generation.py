@@ -34,7 +34,7 @@ class GraphState(MessagesState):
 def compile_graph(project_id: str):
     """Generate a graph for the chatbot."""
 
-    graph_builder = StateGraph(GraphState, name="Chatbot Graph")
+    graph_builder = StateGraph(GraphState)
 
     @tool(response_format="content_and_artifact")
     def retrieve(query: str) -> tuple[str, list]:
