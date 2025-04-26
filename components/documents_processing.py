@@ -75,6 +75,8 @@ def documents_table():
                         db.docstore.delete_many({"value.metadata.file_id": selected_file_id.binary.hex()})
                         vector_store = initialize_vector_store(st.session_state.project_id)
                         vector_store.delete(where={"file_id": selected_file_id.binary.hex()})
+                        # vector_store.get(where={"file_id": selected_file_id.binary.hex()})                       
+                        # vector_store.delete(ids=vector_store.get()["ids"])
                         st.success("فایل با موفقیت حذف شد.")
                         st.rerun()
                 with col2:
