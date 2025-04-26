@@ -5,10 +5,9 @@ from bson import ObjectId
 import pandas as pd
 from datetime import datetime
 
-from components.documents_processing import process_documents
+from components.documents_processing import process_documents, documents_table
 from components.authentication import authentication_form
 from components.chat_management import create_new_chat, load_chat, manage_chats, save_message
-from components.documents_information import documents_Context, documents_table
 from core.generation import compile_graph
 from utils.database import db
 
@@ -56,11 +55,13 @@ def boot():
             else:
                 current_chat = create_new_chat()
 
-        documents_Context()
-        documents_table()
-        if st.button("افزودن سند جدید"):
-            process_documents()
-
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("افزودن سند جدید"):
+                process_documents()
+        with col2:
+            if st.button("مشاهده اسناد موجود"):
+                documents_table()
 
         manage_chats()
 

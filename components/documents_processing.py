@@ -3,6 +3,11 @@ import streamlit as st
 from core.retrieval import load_and_add_documents
 from utils.database import db
 
+import pandas as pd
+import streamlit as st
+
+from utils.database import db
+
 
 @st.dialog("بارگذاری اسناد")
 def process_documents():
@@ -19,19 +24,35 @@ def process_documents():
                         "size": source_file.size,
                         "project_id": st.session_state.project_id
                     }
-                    exists_source_file = db.files.find_one(source_file_info)
+                    duplicate_source_file = db.files.find_one(source_file_info)
                     
-                    if exists_source_file:
-                        file_id = exists_source_file["_id"].binary.hex()
-                    else:
+                    if not duplicate_source_file:
                         result = db.files.insert_one(source_file_info)
                         file_id = result.inserted_id.binary.hex()
 
-                    with tempfile.NamedTemporaryFile(delete=True, dir="./data/tmpfiles", suffix='.pdf') as tmp_file:
-                        tmp_file.write(source_file.read())
-                        load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
+                        with tempfile.NamedTemporaryFile(delete=True, dir="./data/tmpfiles", suffix='.pdf') as tmp_file:
+                            tmp_file.write(source_file.read())
+                            load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
 
             st.session_state.source_files.clear()
             st.success("سند با موفقیت افزوده شد!")
             st.session_state.processing = False
-                
+
+
+@st.dialog("اسناد بارگذاری شده")
+def documents_table():
+    documents = list(db.files.find({"project_id": st.session_state.project_id}))
+    
+    if not documents:
+        st.info("هیچ سندی برای این پروژه پردازش نشده است.")
+    else:
+        data = {
+            "نام فایل": [doc["name"] for doc in documents],
+            "حجم فایل (KB)": [int(doc["size"] / 1024) for doc in documents]
+        }
+        
+        df = pd.DataFrame(data)
+        df.index = df.index + 1
+        
+        st.table(df)
+        
