@@ -90,7 +90,7 @@ def boot():
 
             with st.chat_message("ai"):
 
-                for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="updates"):
+                for step in st.session_state.graph.stream({"messages": messages, "collection": st.session_state.project_id}, stream_mode="values"):
                     response_steps.append(step) 
                     
                     if "tools" in step:
