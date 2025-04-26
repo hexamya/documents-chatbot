@@ -56,6 +56,7 @@ def documents_table():
         
         data = st.dataframe(
             df,
+            hide_index=True,
             key="data",
             on_select="rerun",
             selection_mode='single-row'
@@ -65,4 +66,11 @@ def documents_table():
             selected_row = data.selection['rows'][0]
 
             if st.button("حذف فایل انتخابی"):
-                st.write(documents[selected_row])
+                with st.popover("حذف فایل"):
+                    st.write("آیا مطمئن هستید که می‌خواهید این فایل را حذف کنید؟")
+                    if st.button("بله"):
+                        db.files.delete_one({"_id": documents[selected_row]["_id"]})
+                        st.success("فایل با موفقیت حذف شد.")
+                        st.experimental_rerun()
+                    if st.button("خیر"):
+                        st.write("عملیات حذف لغو شد.")
