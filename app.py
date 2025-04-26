@@ -95,11 +95,12 @@ def boot():
                 for event in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
                     if event[1]["langgraph_node"] == "tools":
                         if hasattr(event[0], "artifact"):
-                            artifacts.append(event[0].artifact)
+                            artifacts.append += event[0].artifact
                         elif hasattr(event[0], "content"):
                             if event[0].content:
-                                log += str(event)
-                                log_container.write(log)
+                                if event[1]["ls_retriever_name"] == "retrieve":
+                                    log += str(event)
+                                    log_container.write(log)
                     else:
                         response += event[0].content
                         response_container.write(response)
