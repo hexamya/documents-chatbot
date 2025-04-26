@@ -56,11 +56,12 @@ def documents_table():
         
         data = st.dataframe(
             df,
-            on_select='ignore',
+            key="data",
+            on_select="rerun",
             selection_mode='single-row'
         )
         
-        if len(data.selection['rows']):
+        if len(data.selection):
             selected_row = data.selection['rows'][0]
 
             if st.button("حذف فایل انتخابی"):
