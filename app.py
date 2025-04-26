@@ -98,40 +98,21 @@ def boot():
                             artifacts.append(event[0].artifact)
                         elif hasattr(event[0], "content"):
                             if event[0].content:
-                                log += event[0].content
+                                log += str(event)
                                 log_container.write(log)
                     else:
                         response += event[0].content
                         response_container.write(response)
 
-
-
-                # Process references after the stream is complete and full_response is available
                 if artifacts:
-                    index = 1
-                    # Use the final full_response to check for reference markers
-                    temp_response_for_ref_check = full_response 
-                    processed_response = full_response # Start with the final response
-
                     for i, ref in enumerate(artifacts):
-                        if (pre_index := f"[{i+1}]") in temp_response_for_ref_check:
-                            new_index = f"[{index}]"
-                            # Replace in the response meant for display/saving
-                            processed_response = processed_response.replace(pre_index, new_index) 
-                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((index, file["name"], ref.metadata["page_id"]))
-                            index += 1
-                    
-                    # Update the container with the response potentially having corrected indices
-                    st.markdown(processed_response)
-                    full_response = processed_response # Update full_response if indices were changed
+                        file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                        refs.append((i+1, file["name"], ref.metadata["page_id"]))
 
-            # Display sources if any were processed
             if refs:
                 sources(refs)
 
-            # Save the complete message after streaming and processing
-            save_message(query, full_response, refs)
+            save_message(query, response, refs)
 
 if __name__ == '__main__':
     boot()
