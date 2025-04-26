@@ -1,3 +1,4 @@
+import time
 import streamlit as st
 import logging
 import uuid
@@ -57,10 +58,10 @@ def boot():
 
         col1, col2, _ = st.columns(3)
         with col1:
-            if st.button("📎 افزودن سند جدید", type="primary", use_container_width=True):
+            if st.button("📎 افزودن فایل جدید", type="primary", use_container_width=True):
                 process_documents()
         with col2:
-            if st.button("📚 مشاهده اسناد موجود", type="primary", use_container_width=True):
+            if st.button("📚 مشاهده فایل‌های موجود", type="primary", use_container_width=True):
                 documents_table()
 
         manage_chats()
@@ -76,52 +77,58 @@ def boot():
                 sources(refs)
         
         if query := st.chat_input(placeholder="سوال خود را مطرح کنید."):
-            st.chat_message("human").write(query)
+            has_documents = db.files.find_one({"project_id": st.session_state.project_id})
+            
+            if not has_documents:
+                st.toast("لطفا ابتدا یک یا چند فایل را بارگذاری کنید.")
+                time.sleep(.5)
+            else:
+                st.chat_message("human").write(query)
 
-            messages = []
-            for message in st.session_state.messages:
-                messages.append({"role": "user", "content": message[0]})
-                messages.append({"role": "assistant", "content": message[1]})
+                messages = []
+                for message in st.session_state.messages:
+                    messages.append({"role": "user", "content": message[0]})
+                    messages.append({"role": "assistant", "content": message[1]})
 
-            messages.append({"role": "user", "content": query})
+                messages.append({"role": "user", "content": query})
 
-            refs = []
-            artifacts = []
-            status = st.status("لطفا منتظر بمانید...", expanded=True)
+                refs = []
+                artifacts = []
+                status = st.status("لطفا منتظر بمانید...", expanded=True)
 
-            with st.chat_message("ai"):
-                response_container = st.empty()
-                response = ""
-                for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
-                    node = langgraph.get("langgraph_node")
-                    if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
-                        status.write("تحلیل و پردازش سوال...")
-                        st.session_state.status_query_or_respond = True
-                    elif node == "tools" and not st.session_state.get("status_tools", False):
-                        status.write("جستجو و دریافت اسناد...")
-                        st.session_state.status_tools = True
-                    elif node == "generate" and not st.session_state.get("status_generate", False):
-                        status.write("تولید پاسخ نهایی...")
-                        st.session_state.status_generate = True
+                with st.chat_message("ai"):
+                    response_container = st.empty()
+                    response = ""
+                    for message, langgraph in st.session_state.graph.stream({"messages": messages}, stream_mode="messages"):
+                        node = langgraph.get("langgraph_node")
+                        if node == "query_or_respond" and not st.session_state.get("status_query_or_respond", False):
+                            status.write("تحلیل و پردازش سوال...")
+                            st.session_state.status_query_or_respond = True
+                        elif node == "tools" and not st.session_state.get("status_tools", False):
+                            status.write("جستجو و دریافت اسناد...")
+                            st.session_state.status_tools = True
+                        elif node == "generate" and not st.session_state.get("status_generate", False):
+                            status.write("تولید پاسخ نهایی...")
+                            st.session_state.status_generate = True
 
-                    if node == "tools":
-                        if hasattr(message, "artifact"):
-                            artifacts += message.artifact
-                    else:
-                        response += message.content
-                        response_container.write(response)
-                
-                status.update(label="پایان فرایند!", state="complete", expanded=False)
+                        if node == "tools":
+                            if hasattr(message, "artifact"):
+                                artifacts += message.artifact
+                        else:
+                            response += message.content
+                            response_container.write(response)
+                    
+                    status.update(label="پایان فرایند!", state="complete", expanded=False)
 
-                if artifacts:
-                    for i, ref in enumerate(artifacts):
-                        file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                        refs.append((i+1, file["name"], ref.metadata["page_id"]))
+                    if artifacts:
+                        for i, ref in enumerate(artifacts):
+                            file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
+                            refs.append((i+1, file["name"], ref.metadata["page_id"]))
 
-            if refs:
-                sources(refs)
+                if refs:
+                    sources(refs)
 
-            save_message(query, response, refs)
+                save_message(query, response, refs)
 
 if __name__ == '__main__':
     boot()

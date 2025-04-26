@@ -9,13 +9,13 @@ import streamlit as st
 from utils.database import db
 
 
-@st.dialog("بارگذاری اسناد")
+@st.dialog("بارگذاری فایل")
 def process_documents():
 
     st.session_state.source_files = st.file_uploader(label="بارگذاری فایل", type="pdf", accept_multiple_files=True)
     if st.button("ثبت و پردازش فایل‌ها"):
         if not st.session_state.source_files:
-            st.warning("هیچ سندی انتخاب نشده یا اینکه بارگذاری هنوز تکمیل نشده است.")
+            st.warning("هیچ فایلی انتخاب نشده یا اینکه بارگذاری هنوز تکمیل نشده است.")
         else:
             with st.spinner("در حال پردازش، لطفا منتظر بمانید.", show_time=True):
                 for source_file in st.session_state.source_files:
@@ -35,16 +35,16 @@ def process_documents():
                             load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
 
             st.session_state.source_files.clear()
-            st.success("سند با موفقیت افزوده شد!")
+            st.success("فایل با موفقیت افزوده شد!")
             st.session_state.processing = False
 
 
-@st.dialog("اسناد بارگذاری شده")
+@st.dialog("فایل‌های بارگذاری شده")
 def documents_table():
     documents = list(db.files.find({"project_id": st.session_state.project_id}))
     
     if not documents:
-        st.info("هیچ سندی برای این پروژه پردازش نشده است.")
+        st.info("هیچ فایلی برای این پروژه پردازش نشده است.")
     else:
         data = {
             "نام فایل": [doc["name"] for doc in documents],
