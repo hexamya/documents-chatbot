@@ -30,7 +30,7 @@ def compile_graph(project_id: str):
         """Retrieve information related to a query."""
         
         vectorstore_retriever = initialize_retriever(project_id)
-        vectorstore_retriever.search_kwargs = {'k': 10}
+        vectorstore_retriever.search_kwargs = {'k': 15}
 
         zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 
@@ -91,10 +91,11 @@ def compile_graph(project_id: str):
 
         system_message_content = (
             "You are an assistant for question-answering tasks. "
-            "Use the following pieces of retrieved context to answer "
-            "the question. If you don't know the answer, say that you "
-            "don't know. Explicitly cite the sources that support "
-            "your answer in the format [1], [2], etc., "
+            "Use the following pieces of retrieved context to answer the question. "
+            "If the provided context is empty or does not contain the necessary information "
+            "to answer the question, state that you could not find the relevant information "
+            "in the retrieved documents and cannot answer. "
+            "Explicitly cite the sources that support your answer in the format [1], [2], etc., "
             "using only the 'Source ID' number in square brackets. "
             "Provide detailed, in-depth responses with complete explanations. "
             "Do not summarize or abbreviate information unnecessarily.\n"
@@ -105,7 +106,8 @@ def compile_graph(project_id: str):
             "- Bullet points and numbered lists where appropriate\n"
             "- Code blocks with ```language syntax highlighting\n"
             "- Tables for structured data\n\n"
-            f"{docs_content}"
+            "Retrieved Context:\n"
+            f"{docs_content if docs_content else 'No relevant context was retrieved.'}"
         )
 
         conversation_messages = [
