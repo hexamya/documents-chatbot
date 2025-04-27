@@ -19,13 +19,8 @@ st.title("دستیار چت با فایل")
 
 st.markdown("""
 <style>               
-    @font-face {
-        font-family: Vazirmatn;
-        src: url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Medium.woff2') format('woff2');
-        font-weight: 100;
-        font-style: normal;
-        font-display: swap;
-    }
+    @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@33.003/fonts/webfonts/Vazirmatn[wght].woff2');
+            
     .stHeading, .stTabs, .stButton, .stElementContainer, .stTable, .stSidebar, .stApp, .stMarkdown, .stTitle, .stHeader, .stSelectbox, .stTextInput, .stAppHeader, div[data-testid="stMarkdownContainer"] {
         direction: rtl;
         text-align: right;
