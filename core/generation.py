@@ -65,6 +65,8 @@ def compile_graph(project_id: str):
 
         compressed_docs = compression_retriever.invoke(query)
 
+        logging.error(f"Retrieved first documents: {compressed_docs}")
+
         step_back_prompt = PromptTemplate(
             input_variables=["query"],
             template=("You are an expert at world knowledge. "
@@ -84,8 +86,8 @@ def compile_graph(project_id: str):
 
         content = f"Found {len(retrieved_docs)} relevant document sections."
 
-        logging.error(f"Retrieved documents: {retrieved_docs}")
-        
+        logging.error(f"Retrieved second documents: {step_back_compressed_docs}")
+
         return content, retrieved_docs
 
 
