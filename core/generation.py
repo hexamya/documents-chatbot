@@ -11,6 +11,8 @@ from langchain_core.documents import Document
 from langchain.retrievers import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain.retrievers import MultiQueryRetriever
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 
 from core.retrieval import initialize_retriever
 from utils.config import OPENAI_API_KEY
@@ -30,6 +32,14 @@ class GraphState(MessagesState):
     """Custom state for the graph, including artifacts."""
     artifacts: List[Document]
 
+class StepBackOutputParser(StrOutputParser):
+    """Parses the LLM output to extract the step-back question string."""
+
+    def parse(self, text: str) -> str:
+        """Parses the input text and returns the cleaned step-back question."""
+        parsed_query = text.strip()        
+        return parsed_query
+    
 
 def compile_graph(project_id: str):
     """Generate a graph for the chatbot."""
@@ -44,11 +54,10 @@ def compile_graph(project_id: str):
         vectorstore_retriever.search_kwargs = {"k": 10}
 
         base_retriever = MultiQueryRetriever.from_llm(
-            retriever=vectorstore_retriever, llm=zero_llm
+            retriever=vectorstore_retriever,
+            llm=zero_llm
         )
-
         compressor = LLMChainExtractor.from_llm(llm)
-
         compression_retriever = ContextualCompressionRetriever(
             base_compressor=compressor,
             base_retriever=base_retriever
@@ -56,9 +65,19 @@ def compile_graph(project_id: str):
 
         compressed_docs = compression_retriever.invoke(query)
 
-        content = f"Found {len(compressed_docs)} relevant document sections."
+        step_back_prompt_template = ChatPromptTemplate.from_messages([
+            ("system", "You are an expert at world knowledge. Your task is to step back and paraphrase a question to a more generic step-back question, which is easier to answer."),
+            ("human", "Here is the question:\n{query}\n---\nPerform step-back reasoning and formulate the generic step-back question.")
+        ])
+        step_back_chain = step_back_prompt_template | llm | StepBackOutputParser()
+        step_back_query = step_back_chain.invoke(query)
+        step_back_compressed_docs = compression_retriever.invoke(step_back_query)
 
-        return content, compressed_docs
+        retrieved_docs = compressed_docs + step_back_compressed_docs
+
+        content = f"Found {len(retrieved_docs)} relevant document sections."
+
+        return content, retrieved_docs
 
 
     def query_or_respond(state: GraphState):

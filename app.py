@@ -108,7 +108,7 @@ def boot():
                                 status.write("تولید پاسخ نهایی...")
                                 st.session_state.status[2] = True
 
-                            if node is not "tools":
+                            if node != "tools":
                                 response += message.content
                                 response_container.write(response)
 
