@@ -84,6 +84,8 @@ def compile_graph(project_id: str):
 
         content = f"Found {len(retrieved_docs)} relevant document sections."
 
+        logging.error(f"Retrieved {len(retrieved_docs)} documents. Query: {step_back_query}")
+
         return content, retrieved_docs
 
 
