@@ -20,7 +20,7 @@ from functools import partial
 import logging
 
 
-langchain.debug = False
+logging.basicConfig(level=logging.ERROR)
 
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
@@ -64,7 +64,6 @@ def compile_graph(project_id: str):
         )
 
         compressed_docs = compression_retriever.invoke(query)
-
 
         step_back_prompt = PromptTemplate(
             input_variables=["query"],
