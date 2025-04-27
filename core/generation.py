@@ -50,22 +50,25 @@ def compile_graph(project_id: str):
     def retrieve(query: str) -> tuple[str, list]:
         """Retrieve information related to a query."""
         
-        vectorstore_retriever = initialize_retriever(project_id)
-        vectorstore_retriever.search_kwargs = {"k": 10}
+        base_retriever = initialize_retriever(project_id)
+        base_retriever.search_kwargs = {"k": 10}
 
-        base_retriever = MultiQueryRetriever.from_llm(
-            retriever=vectorstore_retriever,
+        multi_query_retriever = MultiQueryRetriever.from_llm(
+            retriever=base_retriever,
             llm=zero_llm
         )
         compressor = LLMChainExtractor.from_llm(llm)
+
         compression_retriever = ContextualCompressionRetriever(
             base_compressor=compressor,
             base_retriever=base_retriever
         )
+        multi_query_compression_retriever = ContextualCompressionRetriever(
+            base_compressor=compressor,
+            base_retriever=multi_query_retriever
+        )
 
-        compressed_docs = compression_retriever.invoke(query)
-
-        logging.error(f"Retrieved first documents: {compressed_docs}")
+        compressed_docs = multi_query_compression_retriever.invoke(query)
 
         step_back_prompt = PromptTemplate(
             input_variables=["query"],
@@ -85,8 +88,6 @@ def compile_graph(project_id: str):
         retrieved_docs = compressed_docs + step_back_compressed_docs
 
         content = f"Found {len(retrieved_docs)} relevant document sections."
-
-        logging.error(f"Retrieved second documents: {step_back_compressed_docs}")
 
         return content, retrieved_docs
 
@@ -120,7 +121,7 @@ def compile_graph(project_id: str):
             if (metadata_str := str(doc.metadata)) not in final_docs:
                 final_docs[metadata_str] = doc
             else:
-                final_docs[metadata_str].page_content += "\n\n" + doc.page_content
+                final_docs[metadata_str].page_content += "\n" + doc.page_content
         final_docs = list(final_docs.values())
 
         lines = []
@@ -148,6 +149,8 @@ def compile_graph(project_id: str):
             "Retrieved Context:\n"
             f"{docs_content if docs_content else 'No relevant context was retrieved.'}"
         )
+
+        logging.error(f"System message content: {system_message_content}")
 
         conversation_messages = [
             message
