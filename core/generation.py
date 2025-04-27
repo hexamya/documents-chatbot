@@ -12,7 +12,7 @@ from langchain.retrievers import ContextualCompressionRetriever
 from langchain.retrievers.document_compressors import LLMChainExtractor
 from langchain.retrievers import MultiQueryRetriever
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 from core.retrieval import initialize_retriever
 from utils.config import OPENAI_API_KEY
@@ -65,12 +65,20 @@ def compile_graph(project_id: str):
 
         compressed_docs = compression_retriever.invoke(query)
 
-        step_back_prompt_template = ChatPromptTemplate.from_messages([
-            ("system", "You are an expert at world knowledge. Your task is to step back and paraphrase a question to a more generic step-back question, which is easier to answer."),
-            ("human", "Here is the question:\n{query}\n---\nPerform step-back reasoning and formulate the generic step-back question.")
-        ])
-        step_back_chain = step_back_prompt_template | llm | StepBackOutputParser()
-        step_back_query = step_back_chain.invoke(query)
+
+        step_back_prompt = PromptTemplate(
+            input_variables=["query"],
+            template=("You are an expert at world knowledge. "
+                "Your task is to step back and paraphrase a question "
+                "to a more generic step-back question, which is easier to answer.\n"
+                "Here is the question:\n"
+                "{query}\n"
+                "---\n"
+                "Perform step-back reasoning and formulate the generic step-back question."
+            )
+        )
+        step_back_chain = step_back_prompt | llm | StepBackOutputParser()
+        step_back_query = step_back_chain.invoke({"query": query})
         step_back_compressed_docs = compression_retriever.invoke(step_back_query)
 
         retrieved_docs = compressed_docs + step_back_compressed_docs
@@ -95,7 +103,7 @@ def compile_graph(project_id: str):
         """Generate answer."""
 
         recent_tool_messages = []
-        logging.error("State messages: %s", state["messages"])
+
         for message in reversed(state["messages"]):
             if message.type == "tool":
                 recent_tool_messages.append(message)
