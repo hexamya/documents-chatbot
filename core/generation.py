@@ -20,7 +20,7 @@ from functools import partial
 import logging
 
 
-langchain.debug = True
+langchain.debug = False
 
 
 os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
