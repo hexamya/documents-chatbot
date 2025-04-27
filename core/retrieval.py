@@ -2,8 +2,8 @@ from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
 from langchain_community.storage import MongoDBStore
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_community.document_loaders import PyPDFLoader
 from langchain.retrievers import ParentDocumentRetriever
+from langchain_community.document_loaders import UnstructuredPDFLoader # Add this
 
 
 from utils.config import OPENAI_API_KEY
@@ -50,7 +50,7 @@ def initialize_retriever(project_id: str) -> ParentDocumentRetriever:
 
 def load_and_add_documents(project_id: str, file_path: str, file_id: str) -> None:
     """Loads documents from a file, adds metadata, and adds them to the retriever."""
-    loader = PyPDFLoader(file_path)
+    loader = UnstructuredPDFLoader(file_path, mode="elements") # Use UnstructuredPDFLoader
     docs = loader.load()
 
     processed_docs = []
@@ -58,7 +58,7 @@ def load_and_add_documents(project_id: str, file_path: str, file_id: str) -> Non
         doc.metadata = {
             "file_id": file_id,
             "project_id": project_id,
-            "page_id": doc.metadata.get('page', -1),
+            "page_id": doc.metadata.get('page_number', -1) - 1,
         }
         processed_docs.append(doc)
 
