@@ -50,7 +50,7 @@ def initialize_retriever(project_id: str) -> ParentDocumentRetriever:
 
 def load_and_add_documents(project_id: str, file_path: str, file_id: str) -> None:
     """Loads documents from a file, adds metadata, and adds them to the retriever."""
-    loader = UnstructuredPDFLoader(file_path, mode="elements") # Use UnstructuredPDFLoader
+    loader = UnstructuredPDFLoader(file_path, mode="elements")
     docs = loader.load()
 
     processed_docs = []
