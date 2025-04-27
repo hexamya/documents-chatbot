@@ -21,8 +21,8 @@ st.markdown("""
 <style>               
     @font-face {
         font-family: Vazirmatn;
-        src: url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2') format('woff2');
-        font-weight: 400;
+        src: url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Medium.woff2') format('woff2');
+        font-weight: 100;
         font-style: normal;
         font-display: swap;
     }
