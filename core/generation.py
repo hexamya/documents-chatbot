@@ -63,7 +63,7 @@ def compile_graph(project_id: str):
 
     def query_or_respond(state: GraphState):
         """Generate tool call for retrieval or respond."""
-        llm_with_tools = llm.bind_tools([retrieve])
+        llm_with_tools = llm.bind_tools([retrieve], tool_choice="any")
         response = llm_with_tools.invoke(state["messages"])
 
         return {"messages": [response]}
