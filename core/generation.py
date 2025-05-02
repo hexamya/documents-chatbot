@@ -172,7 +172,7 @@ def compile_graph(project_id: str):
         for doc in retrieved_docs:
             if (metadata_str := str(doc.metadata)) not in final_docs:
                 final_docs[metadata_str] = doc
-            else:
+            elif doc.page_content not in final_docs[metadata_str].page_content:
                 final_docs[metadata_str].page_content += "\n" + doc.page_content
         final_docs = list(final_docs.values())
 
