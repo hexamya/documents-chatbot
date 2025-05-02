@@ -1,7 +1,3 @@
-import os
-from typing import List
-
-import langchain
 from langchain.chat_models import init_chat_model
 from langgraph.graph import MessagesState, StateGraph, END
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -16,8 +12,12 @@ from langchain_core.prompts import PromptTemplate
 
 from core.retrieval import initialize_retriever
 from utils.config import OPENAI_API_KEY
-from functools import partial
+from utils.database import db
+
+from typing import List
 import logging
+import os
+from pydantic import BaseModel, Field
 
 
 logging.basicConfig(level=logging.ERROR)
@@ -31,14 +31,6 @@ zero_llm = init_chat_model("gpt-4o", model_provider="openai", temperature=0.0)
 class GraphState(MessagesState):
     """Custom state for the graph, including artifacts."""
     artifacts: List[Document]
-
-class StepBackOutputParser(StrOutputParser):
-    """Parses the LLM output to extract the step-back question string."""
-
-    def parse(self, text: str) -> str:
-        """Parses the input text and returns the cleaned step-back question."""
-        parsed_query = text.strip()        
-        return parsed_query
     
 
 def compile_graph(project_id: str):
@@ -50,46 +42,104 @@ def compile_graph(project_id: str):
     def retrieve(query: str) -> tuple[str, list]:
         """Retrieve information related to a query."""
         
-        base_retriever = initialize_retriever(project_id)
-        base_retriever.search_kwargs = {"k": 10}
-
-        multi_query_retriever = MultiQueryRetriever.from_llm(
-            retriever=base_retriever,
-            llm=zero_llm
+        classification_prompt_template = (
+            "Classify the following query as 'GENERAL' or 'SPECIFIC'.\n"
+            "'GENERAL' queries ask about the overall document set, such as the number of files, "
+            "file names, page counts, requests to classify files, or ask for a summary of the "
+            "entire document set or a specific document.\n"
+            "'SPECIFIC' queries ask about detailed information contained within the documents.\n\n"
+            "Here are some examples:\n"
+            "Query: How many documents are there?\n"
+            "Classification: GENERAL\n\n"
+            "Query: What are the names of the files?\n"
+            "Classification: GENERAL\n\n"
+            "Query: Summarize the document named 'Reinforcement Learning'.\n"
+            "Classification: GENERAL\n\n"
+            "Query: Can you classify the documents based on their content?\n"
+            "Classification: GENERAL\n\n"
+            "Query: What is the definition of 'risk management' according to the provided texts?\n"
+            "Classification: SPECIFIC\n\n"
+            "Query: According to the financial report, what was the net profit in Q3?\n"
+            "Classification: SPECIFIC\n\n"
+            "Query: Describe the safety protocols mentioned in the employee handbook.\n"
+            "Classification: SPECIFIC\n\n"
+            "Query: What are the main arguments presented in the chapter on climate change?\n"
+            "Classification: SPECIFIC\n\n"
+            "Query: Find the section discussing the impact of AI on job markets.\n"
+            "Classification: SPECIFIC\n\n"
+            "---\n"
+            "Now, classify the following query:\n"
+            "Query: {query}\n"
+            "Classification:"
         )
-        compressor = LLMChainExtractor.from_llm(llm)
-
-        compression_retriever = ContextualCompressionRetriever(
-            base_compressor=compressor,
-            base_retriever=base_retriever
-        )
-        multi_query_compression_retriever = ContextualCompressionRetriever(
-            base_compressor=compressor,
-            base_retriever=multi_query_retriever
-        )
-
-        compressed_docs = multi_query_compression_retriever.invoke(query)
-
-        step_back_prompt = PromptTemplate(
+        classification_prompt = PromptTemplate(
             input_variables=["query"],
-            template=("You are an expert at world knowledge. "
-                "Your task is to step back and paraphrase a question "
-                "to a more generic step-back question, which is easier to answer.\n"
-                "Here is the question:\n"
-                "{query}\n"
-                "---\n"
-                "Perform step-back reasoning and formulate the generic step-back question."
-            )
+            template=classification_prompt_template
         )
-        step_back_chain = step_back_prompt | llm | StepBackOutputParser()
-        step_back_query = step_back_chain.invoke({"query": query})
-        step_back_compressed_docs = compression_retriever.invoke(step_back_query)
 
-        retrieved_docs = compressed_docs + step_back_compressed_docs
+        class ClassificationOutput(BaseModel):
+            classification: str = Field(description="The classification of the query, must be either 'GENERAL' or 'SPECIFIC'")
 
-        content = f"Found {len(retrieved_docs)} relevant document sections."
+        structured_llm = llm.with_structured_output(ClassificationOutput)
+        classification_chain = classification_prompt | structured_llm
+        query_type = classification_chain.invoke({"query": query}).classification
 
-        return content, retrieved_docs
+        if query_type == "GENERAL":
+            files = list(db.files.find({"project_id": project_id, "deleted": {"$exists": False}}))
+            retrieved_docs = [
+                Document(
+                    page_content=(
+                        f"File Name: {file["name"]}\n"
+                        f"File Pages: {file["pages"]}\n"
+                        f"File Summary: {file["context"]}"
+                    ),
+                    metadata={
+                        "project_id": file["_id"],
+                        "file_id": file["size"],
+                    }
+                ) for file in files
+            ]
+
+        elif query_type == "SPECIFIC":
+
+            base_retriever = initialize_retriever(project_id)
+            base_retriever.search_kwargs = {"k": 10}
+
+            multi_query_retriever = MultiQueryRetriever.from_llm(
+                retriever=base_retriever,
+                llm=zero_llm
+            )
+            compressor = LLMChainExtractor.from_llm(llm)
+
+            compression_retriever = ContextualCompressionRetriever(
+                base_compressor=compressor,
+                base_retriever=base_retriever
+            )
+            multi_query_compression_retriever = ContextualCompressionRetriever(
+                base_compressor=compressor,
+                base_retriever=multi_query_retriever
+            )
+
+            compressed_docs = multi_query_compression_retriever.invoke(query)
+
+            step_back_prompt = PromptTemplate(
+                input_variables=["query"],
+                template=("You are an expert at world knowledge. "
+                    "Your task is to step back and paraphrase a question "
+                    "to a more generic step-back question, which is easier to answer.\n"
+                    "Here is the question:\n"
+                    "{query}\n"
+                    "---\n"
+                    "Perform step-back reasoning and formulate the generic step-back question."
+                )
+            )
+            step_back_chain = step_back_prompt | llm | StrOutputParser()
+            step_back_query = step_back_chain.invoke({"query": query})
+            step_back_compressed_docs = compression_retriever.invoke(step_back_query)
+
+            retrieved_docs = compressed_docs + step_back_compressed_docs
+
+        return query_type, retrieved_docs
 
 
     def query_or_respond(state: GraphState):

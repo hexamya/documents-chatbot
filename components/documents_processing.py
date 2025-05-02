@@ -6,8 +6,6 @@ from utils.database import db
 import pandas as pd
 import streamlit as st
 
-from utils.database import db
-
 
 @st.dialog("بارگذاری فایل")
 def process_documents():
@@ -32,10 +30,11 @@ def process_documents():
 
                         with tempfile.NamedTemporaryFile(delete=True, dir="./data/tmpfiles", suffix='.pdf') as tmp_file:
                             tmp_file.write(source_file.read())
-                            load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
+                            context, pages = load_and_add_documents(st.session_state.project_id, tmp_file.name, file_id)
+                            db.files.update_one({"_id": result.inserted_id}, {"$set": {"context": context, "pages": pages}})
 
             st.session_state.source_files.clear()
-            st.success("فایل با موفقیت افزوده شد!")
+            st.success("عملیات با موفقیت انجام شد!")
             st.session_state.processing = False
 
 
