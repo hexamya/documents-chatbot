@@ -67,10 +67,10 @@ def load_and_add_documents(project_id: str, file_path: str, file_id: str, method
             summarize_splitter = RecursiveCharacterTextSplitter(chunk_size=6000, chunk_overlap=300)
             summarize_docs = summarize_splitter.split_documents(docs)[:10]
         elif method == "stuff":
-            summarize_docs = Document(
+            summarize_docs = [Document(
                 page_content=docs[0].page_content[:10000],
                 metadata={"file_id": file_id, "project_id": project_id}
-            )
+            )]
         else:
             raise ValueError("Invalid method. Use 'stuff' or 'map_reduce'.")
         
