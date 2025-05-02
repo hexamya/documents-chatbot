@@ -24,7 +24,7 @@ styles_markdown()
 def sources(refs):
     with st.expander("منابع"):
         for ref in refs:             
-            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {ref[1].replace(".pdf", "")} | </b> صفحه {ref[2]+1}</p>'.replace("\n", " ")
+            ref_text = f'<p style="font-size: 12px;"><b>[{ref[0]}] {ref[1].replace(".pdf", "")}'.replace("\n", " ")
             st.markdown(ref_text, unsafe_allow_html=True)
 
 def files(disabled):
@@ -117,7 +117,7 @@ def boot():
                     if artifacts:
                         for i, ref in enumerate(artifacts):
                             file = db.files.find_one({"_id": ObjectId(ref.metadata["file_id"])})
-                            refs.append((i+1, file["name"], ref.metadata["page_id"]))
+                            refs.append((i+1, file["name"]))
 
                 if refs:
                     sources(refs)
