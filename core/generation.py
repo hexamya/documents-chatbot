@@ -96,8 +96,8 @@ def compile_graph(project_id: str):
                         f"File Summary: {file['context']}"
                     ),
                     metadata={
-                        "project_id": file["_id"],
-                        "file_id": file["size"],
+                        "project_id": project_id,
+                        "file_id": file["_id"].binary.hex(),
                     }
                 ) for file in files
             ]
