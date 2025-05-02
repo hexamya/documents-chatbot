@@ -89,9 +89,9 @@ def compile_graph(project_id: str):
             retrieved_docs = [
                 Document(
                     page_content=(
-                        f"File Name: {file["name"]}\n"
-                        f"File Pages: {file["pages"]}\n"
-                        f"File Summary: {file["context"]}"
+                        f"File Name: {file['name']}\n"
+                        f"File Pages: {file['pages']}\n"
+                        f"File Summary: {file['context']}"
                     ),
                     metadata={
                         "project_id": file["_id"],
